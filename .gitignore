@@ -1,0 +1,8 @@
+raw/
+*.csv
+*.parquet
+mlruns/
+work/
+__pycache__/
+.ipynb_checkpoints/
+*.log
