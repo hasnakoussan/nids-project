@@ -1,0 +1,21 @@
+services:
+  master:
+    image: nids/hadoop-spark:1
+    build: .
+    hostname: master
+    command: ["/opt/start-master.sh"]
+    mem_limit: 2800m
+    ports: ["9870:9870", "8088:8088", "18080:18080", "8888:8888"]
+    volumes:
+      - ../work:/work
+      - nn-data:/data/nn
+  worker:
+    image: nids/hadoop-spark:1
+    command: ["/opt/start-worker.sh"]
+    mem_limit: 2900m
+    cpus: 1.0
+    depends_on: [master]
+    volumes:
+      - /data/dn
+volumes:
+  nn-data:
