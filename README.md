@@ -3,7 +3,7 @@
 Détection d'anomalies et d'intrusions réseau sur CSE-CIC-IDS2018, avec un cluster
 Hadoop (HDFS + YARN) et Spark en conteneurs Docker.
 
-> Statut : build et SparkPi validés (1 master + 1 worker). Passage à plusieurs workers en cours (phase 1).
+> Statut : phase 1 validée (cluster testé avec 1, 2 et 3 workers ; 3 workers par défaut).
 
 ## 1. Prérequis
 
@@ -56,7 +56,7 @@ est coupé (erreur "exit code: 2"), relancer simplement la commande.
 
 ## 5. Démarrer le cluster
 
-    docker compose up -d --scale worker=1
+    docker compose up -d --scale worker=3
     docker compose ps
 
 Attendre 45 secondes (démarrage du NameNode et du ResourceManager), puis vérifier :
@@ -101,7 +101,7 @@ Après une modification de docker/conf/ ou de docker/spark-defaults.conf :
 
     docker compose down
     docker compose build
-    docker compose up -d --scale worker=1
+    docker compose up -d --scale worker=3
 
 ## 10. Problèmes fréquents
 
@@ -130,3 +130,18 @@ Après une modification de docker/conf/ ou de docker/spark-defaults.conf :
 - Jamais de données (CSV, Parquet) ni de jetons dans Git.
 - Une branche par fonctionnalité, fusion par pull request.
 - Les jeux de données sont téléchargés séparément (voir la section données du guide).
+
+## 13. Mesures de validation (phase 1)
+
+| Configuration | Résultat |
+|---|---|
+| 1 worker | SparkPi OK, 1 executor |
+| 2 workers | SparkPi OK, 2 executors, 2 DataNodes + 2 NodeManagers |
+| 3 workers | SparkPi OK, 3 executors répartis sur les 3 nœuds |
+
+RAM réelle (docker stats) : master ~0,8 Go au repos (1,2 Go sous charge),
+chaque worker ~0,35 Go au repos (0,6 à 0,8 Go sous charge).
+VM de 14 Go à 3 workers : ~3,7 Go utilisés, swap à 0.
+
+Réglage par défaut : spark.executor.instances = 3 (docker/spark-defaults.conf).
+Pour 1 ou 2 workers, adapter --scale worker=N et passer --num-executors N à spark-submit.
