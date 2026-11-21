@@ -3,18 +3,21 @@
 Détection d'anomalies et d'intrusions réseau sur CSE-CIC-IDS2018, avec un cluster
 Hadoop (HDFS + YARN) et Spark en conteneurs Docker.
 
-> Statut : fichiers du cluster écrits ; build et test SparkPi en cours de validation (phase 1).
+> Statut : build et SparkPi validés (1 master + 1 worker). Passage à plusieurs workers en cours (phase 1).
 
 ## 1. Prérequis
 
 | Ressource | Minimum | Confortable |
 |---|---|---|
 | OS | Ubuntu 22.04 / 24.04 (VM ou machine) | idem |
-| RAM | 6-8 Go | 10 Go ou plus |
+| RAM | 8 Go | 12 Go ou plus |
 | vCPU | 2 | 4 ou plus |
 | Disque libre | 40 Go | 60 Go |
 | Workers conseillés | 1 | 2 ou plus |
 | Réseau | ~2 Go à télécharger pour le build | |
+
+Chaque worker : 1 cœur, 3 Go de mémoire YARN, conteneur plafonné à 3,3 Go.
+Le master est plafonné à 2,8 Go. Avec 8 Go de RAM : 1 worker.
 
 ## 2. Installer les outils (VM vide)
 
@@ -30,7 +33,7 @@ Se déconnecter puis se reconnecter (sinon : "permission denied" sur Docker), pu
 
 ## 3. Récupérer le projet
 
-Le dépôt est privé : demander à être ajouté comme collaborateur.
+Le dépôt est privé : accepter l'invitation de collaborateur reçue par email.
 Créer son propre jeton GitHub (Settings > Developer settings > Tokens classic, droit "repo").
 Ne jamais le partager ni le commiter.
 
@@ -48,23 +51,27 @@ Git demande le username, puis le jeton à la place du mot de passe.
     mkdir -p ../work
     docker compose build
 
+Durée : 5 à 15 minutes (~2 Go téléchargés). Si le téléchargement de Hadoop ou Spark
+est coupé (erreur "exit code: 2"), relancer simplement la commande.
+
 ## 5. Démarrer le cluster
 
     docker compose up -d --scale worker=1
     docker compose ps
 
-Attendre environ 30 secondes, puis vérifier :
+Attendre 45 secondes (démarrage du NameNode et du ResourceManager), puis vérifier :
 
-    docker compose exec master hdfs dfsadmin -report | head -20
+    docker compose exec master hdfs dfsadmin -safemode get
+    docker compose exec master hdfs dfsadmin -report | grep -i "live datanodes"
     docker compose exec master yarn node -list
 
-Attendu : 1 DataNode vivant et 1 NodeManager RUNNING.
+Attendu : "Safe mode is OFF", "Live datanodes (1)", 1 nœud RUNNING.
 
 ## 6. Tester Spark sur YARN
 
     docker compose exec master spark-submit --master yarn --deploy-mode client \
       --num-executors 1 --executor-cores 1 --executor-memory 1500m \
-      /opt/spark/examples/src/main/python/pi.py 100
+      /opt/spark/examples/src/main/python/pi.py 100 2>&1 | grep -E "Pi is roughly|ERROR|Exception"
 
 Attendu : une ligne "Pi is roughly 3.14...".
 
@@ -81,22 +88,32 @@ Remplacer <IP> par l'adresse de la VM (commande : hostname -I).
 
     docker compose up -d --scale worker=2
 
-Chaque worker : 1 cœur, ~2,9 Go de RAM max. Avec peu de RAM, rester à 1 worker.
-Penser à régler spark.executor.instances dans docker/spark-defaults.conf (ou --num-executors).
+Chaque worker : 1 cœur, 3 Go YARN, plafond Docker 3,3 Go. Avec peu de RAM, rester à 1 worker.
+Adapter --num-executors (ou spark.executor.instances dans docker/spark-defaults.conf)
+au nombre de workers.
 
 ## 9. Arrêter
 
-    docker compose down        # arrête les conteneurs (les données HDFS restent)
+    docker compose down        # arrête les conteneurs (les métadonnées HDFS restent)
     docker compose down -v     # supprime aussi les volumes (HDFS remis à zéro)
+
+Après une modification de docker/conf/ ou de docker/spark-defaults.conf :
+
+    docker compose down
+    docker compose build
+    docker compose up -d --scale worker=1
 
 ## 10. Problèmes fréquents
 
 | Symptôme | Cause probable | Solution |
 |---|---|---|
 | permission denied sur docker.sock | groupe docker non actif | se reconnecter (ou newgrp docker) |
+| "Retrying connect to server ... 8032" ou Total Nodes:0 | ResourceManager pas encore démarré | attendre 45 s après le up, puis relancer |
+| "Name node is in safe mode" | job lancé trop tôt après le démarrage | attendre 45 s ; vérifier : hdfs dfsadmin -safemode get |
+| Job Spark bloqué ("has not accepted any resources") | mémoire YARN insuffisante pour AM + executor | vérifier yarn.nodemanager.resource.memory-mb (3072) et mem_limit du worker (3300m) |
 | 0 NodeManager dans yarn node -list | worker pas démarré ou RAM insuffisante | docker compose logs worker |
-| Job Spark bloqué en ACCEPTED | ressources YARN insuffisantes | vérifier la RAM, réduire les executors |
 | Conteneur tué (exit 137) | limite mémoire dépassée | docker stats, réduire la charge |
+| Build : "exit code: 2" sur Hadoop/Spark | téléchargement coupé | relancer docker compose build |
 
 ## 11. Structure du dépôt
 
