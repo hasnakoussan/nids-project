@@ -12,7 +12,7 @@ services:
   worker:
     image: nids/hadoop-spark:1
     command: ["/opt/start-worker.sh"]
-    mem_limit: 2900m
+    mem_limit: 3300m
     cpus: 1.0
     depends_on: [master]
     volumes:
