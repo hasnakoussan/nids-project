@@ -6,3 +6,18 @@ work/
 __pycache__/
 .ipynb_checkpoints/
 *.log
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+
+# Local datasets and generated data
+datasets/
+data/
+
+# Python environments and cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
