@@ -1,0 +1,49 @@
+# Contrat R2 -> R1/R3 : colonnes cibles et classes (NF-UNSW-NB15-v2)
+# Version 1 : y_fam = Attack, 10 classes (aucun regroupement).
+version: 1
+dataset: NF-UNSW-NB15-v2
+
+# Colonnes d'origine du CSV
+source_columns:
+  binary: Label      # 0 = Benign, 1 = Attack
+  family: Attack     # Benign ou famille d'attaque
+
+# Colonnes produites par le pipeline (noms du contrat)
+target_columns:
+  y_bin: y_bin       # int 0/1
+  y_fam: y_fam       # string, une des classes ci-dessous
+  y_fam_id: y_fam_id # int, indice dans la liste "classes" (ordre figé)
+  split: split       # train / val / test
+
+# Ordre figé : l'indice de la classe = y_fam_id
+classes:
+  - Benign
+  - Exploits
+  - Fuzzers
+  - Generic
+  - Reconnaissance
+  - DoS
+  - Analysis
+  - Backdoor
+  - Shellcode
+  - Worms
+
+# Effectifs du dataset complet (audit R1), pour contrôle à la livraison
+counts:
+  Benign: 2295222
+  Exploits: 31551
+  Fuzzers: 22310
+  Generic: 16560
+  Reconnaissance: 12779
+  DoS: 5794
+  Analysis: 2299
+  Backdoor: 2169
+  Shellcode: 1427
+  Worms: 164
+
+# Classes rares : à surveiller dans toutes les métriques (rappel par classe)
+rare_classes: [Worms, Shellcode, Backdoor, Analysis]
+
+# Variante testée en phase 4/7 seulement, pas dans la v1
+variant_grouped_rare:
+  Other: [Worms, Shellcode, Backdoor, Analysis]
