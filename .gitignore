@@ -39,3 +39,6 @@ R1/README_before_detailed_update.md
 !R1/reports/
 !R1/reports/**/*.csv
 !R1/reports/*.csv
+
+# Resultats d experiences (petits CSV) : autorises dans Git
+!results/*.csv
