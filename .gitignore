@@ -21,3 +21,6 @@ data/
 venv/
 __pycache__/
 *.py[cod]
+
+# Resultats d'experiences (petits CSV) : autorises dans Git
+!results/*.csv

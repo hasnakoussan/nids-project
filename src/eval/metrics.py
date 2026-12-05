@@ -8,23 +8,57 @@ import os
 import subprocess
 
 import numpy as np
-from sklearn.metrics import average_precision_score, roc_curve
+from sklearn.metrics import (average_precision_score, precision_recall_fscore_support,
+                             roc_auc_score, roc_curve)
 
 RESULT_COLUMNS = ["experiment", "model", "dataset", "split",
                   "metric", "value", "seed", "git_commit"]
 
 
+# ---------- metriques binaires (a partir d'un score) ----------
 def pr_auc(y_true, score):
     """Aire sous la courbe precision-rappel (average precision)."""
     return float(average_precision_score(y_true, score))
 
 
+def roc_auc(y_true, score):
+    """Aire sous la courbe ROC."""
+    return float(roc_auc_score(y_true, score))
+
+
 def tpr_at_fpr(y_true, score, fpr):
-    """Taux de detection (TPR) au taux de faux positifs `fpr` (ex. 0.001)."""
+    """Meilleur TPR atteignable avec un taux de faux positifs <= `fpr`.
+    Pas d'interpolation : on lit un vrai point de la courbe ROC."""
     f, t, _ = roc_curve(y_true, score)
-    return float(np.interp(fpr, f, t))
+    return float(t[f <= fpr].max())
 
 
+# ---------- metriques binaires (a partir d'une prediction 0/1) ----------
+def binary_prf(y_true, y_pred):
+    """(precision, rappel, F1) de la classe Attack (1). 0 si non defini.
+    Ce n'est PAS macro_f1(k=2), qui moyenne Benign et Attack."""
+    p, r, f, _ = precision_recall_fscore_support(
+        y_true, y_pred, labels=[1], average=None, zero_division=0)
+    return float(p[0]), float(r[0]), float(f[0])
+
+
+def prf_at_threshold(y_true, score, threshold):
+    """binary_prf en predisant Attack quand score >= threshold."""
+    return binary_prf(y_true, (np.asarray(score) >= threshold).astype(int))
+
+
+def detection_rate_per_family(y_fam, y_pred_bin, classes=None):
+    """{famille: part de flux predits Attack}. Pour une famille d'attaque
+    c'est le taux de detection ; pour Benign c'est le taux de faux positifs.
+    Sert aux detecteurs binaires (IF, AE) : pas besoin d'un modele multiclasse."""
+    fam = np.asarray(y_fam)
+    pred = np.asarray(y_pred_bin)
+    names = list(classes) if classes is not None else list(dict.fromkeys(fam.tolist()))
+    return {c: (float(pred[fam == c].mean()) if (fam == c).any() else float("nan"))
+            for c in names}
+
+
+# ---------- metriques multi-classes ----------
 def confusion(y_true, y_pred, k):
     """Matrice k x k : lignes = vraie classe, colonnes = classe predite (ids 0..k-1)."""
     y_true = np.asarray(y_true, dtype=int)
@@ -54,6 +88,7 @@ def macro_f1(cm):
     return float(f1[present].mean())
 
 
+# ---------- ecriture des resultats ----------
 def _git_commit():
     try:
         return subprocess.check_output(
@@ -65,7 +100,9 @@ def _git_commit():
 
 def save_result(path, experiment, model, dataset, split, metric, value,
                 seed, git_commit=None):
-    """Ajoute UNE ligne au CSV de resultats (cree l'en-tete si besoin)."""
+    """Ajoute UNE ligne au CSV de resultats (cree l'en-tete si besoin).
+    A appeler UNIQUEMENT depuis le driver Spark, jamais dans mapInPandas /
+    une UDF : plusieurs processus qui ajoutent au meme CSV le corrompent."""
     new = not os.path.exists(path) or os.path.getsize(path) == 0
     d = os.path.dirname(path)
     if d:
