@@ -1,0 +1,46 @@
+column,pandas_dtype_sample_10000,semantic_type,role,description
+IPV4_SRC_ADDR,str,string,network_identifier,Adresse IPv4 source du flux.
+L4_SRC_PORT,int64,integer,network_feature,Port source de la couche transport.
+IPV4_DST_ADDR,str,string,network_identifier,Adresse IPv4 destination du flux.
+L4_DST_PORT,int64,integer,network_feature,Port destination de la couche transport.
+PROTOCOL,int64,integer,network_feature,Identifiant numérique du protocole IP.
+L7_PROTO,float64,float,network_feature,Identifiant du protocole applicatif de couche 7.
+IN_BYTES,int64,integer,network_feature,Nombre d'octets dans le sens entrant du flux.
+IN_PKTS,int64,integer,network_feature,Nombre de paquets dans le sens entrant du flux.
+OUT_BYTES,int64,integer,network_feature,Nombre d'octets dans le sens sortant du flux.
+OUT_PKTS,int64,integer,network_feature,Nombre de paquets dans le sens sortant du flux.
+TCP_FLAGS,int64,integer,network_feature,Valeur agrégée des indicateurs TCP observés.
+CLIENT_TCP_FLAGS,int64,integer,network_feature,Indicateurs TCP associés au côté client.
+SERVER_TCP_FLAGS,int64,integer,network_feature,Indicateurs TCP associés au côté serveur.
+FLOW_DURATION_MILLISECONDS,int64,integer,network_feature,Durée totale du flux en millisecondes.
+DURATION_IN,int64,integer,network_feature,Durée associée au trafic entrant.
+DURATION_OUT,int64,integer,network_feature,Durée associée au trafic sortant.
+MIN_TTL,int64,integer,network_feature,Valeur minimale du TTL observée.
+MAX_TTL,int64,integer,network_feature,Valeur maximale du TTL observée.
+LONGEST_FLOW_PKT,int64,integer,network_feature,Taille du plus grand paquet du flux.
+SHORTEST_FLOW_PKT,int64,integer,network_feature,Taille du plus petit paquet du flux.
+MIN_IP_PKT_LEN,int64,integer,network_feature,Taille minimale de paquet IP observée.
+MAX_IP_PKT_LEN,int64,integer,network_feature,Taille maximale de paquet IP observée.
+SRC_TO_DST_SECOND_BYTES,float64,float,network_feature,Mesure du débit en octets par seconde source vers destination.
+DST_TO_SRC_SECOND_BYTES,float64,float,network_feature,Mesure du débit en octets par seconde destination vers source.
+RETRANSMITTED_IN_BYTES,int64,integer,network_feature,Nombre d'octets retransmis dans le sens entrant.
+RETRANSMITTED_IN_PKTS,int64,integer,network_feature,Nombre de paquets retransmis dans le sens entrant.
+RETRANSMITTED_OUT_BYTES,int64,integer,network_feature,Nombre d'octets retransmis dans le sens sortant.
+RETRANSMITTED_OUT_PKTS,int64,integer,network_feature,Nombre de paquets retransmis dans le sens sortant.
+SRC_TO_DST_AVG_THROUGHPUT,int64,integer,network_feature,"Débit moyen source vers destination, selon l'unité du dataset."
+DST_TO_SRC_AVG_THROUGHPUT,int64,integer,network_feature,"Débit moyen destination vers source, selon l'unité du dataset."
+NUM_PKTS_UP_TO_128_BYTES,int64,integer,network_feature,Nombre de paquets de taille jusqu'à 128 octets.
+NUM_PKTS_128_TO_256_BYTES,int64,integer,network_feature,Nombre de paquets de taille comprise entre 128 et 256 octets.
+NUM_PKTS_256_TO_512_BYTES,int64,integer,network_feature,Nombre de paquets de taille comprise entre 256 et 512 octets.
+NUM_PKTS_512_TO_1024_BYTES,int64,integer,network_feature,Nombre de paquets de taille comprise entre 512 et 1024 octets.
+NUM_PKTS_1024_TO_1514_BYTES,int64,integer,network_feature,Nombre de paquets de taille comprise entre 1024 et 1514 octets.
+TCP_WIN_MAX_IN,int64,integer,network_feature,Valeur maximale de fenêtre TCP dans le sens entrant.
+TCP_WIN_MAX_OUT,int64,integer,network_feature,Valeur maximale de fenêtre TCP dans le sens sortant.
+ICMP_TYPE,int64,integer,network_feature,Type de message ICMP observé.
+ICMP_IPV4_TYPE,int64,integer,network_feature,Type de message ICMP pour IPv4.
+DNS_QUERY_ID,int64,integer,network_feature,Identifiant de transaction de la requête DNS.
+DNS_QUERY_TYPE,int64,integer,network_feature,Type de requête DNS.
+DNS_TTL_ANSWER,int64,integer,network_feature,Valeur TTL de la réponse DNS.
+FTP_COMMAND_RET_CODE,float64,float,network_feature,Code de retour associé à une commande FTP.
+Label,int64,integer,target,"Étiquette binaire : 0 pour Benign, 1 pour Attack."
+Attack,str,string,target,Famille d'attaque ou valeur Benign.
