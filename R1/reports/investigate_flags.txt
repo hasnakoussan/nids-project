@@ -1,0 +1,76 @@
+===== UNIQUE VALUES =====
+
+TCP_FLAGS: 17 unique values
+TCP_FLAGS
+27    1288332
+0      559310
+24     431343
+25      51019
+19      38074
+26       9421
+18       5647
+2        2581
+16       2409
+17       1623
+Name: count, dtype: int64
+
+CLIENT_TCP_FLAGS: 16 unique values
+CLIENT_TCP_FLAGS
+27    1202708
+0      559366
+24     431345
+19     122994
+25      50650
+26       9713
+18       5988
+2        2654
+16       2453
+17       1890
+Name: count, dtype: int64
+
+SERVER_TCP_FLAGS: 15 unique values
+SERVER_TCP_FLAGS
+27    1225912
+0      563966
+24     383459
+19      99097
+16      48863
+25      48838
+26       8800
+18       6837
+17       4491
+2           7
+Name: count, dtype: int64
+
+===== DIFFERENCES BETWEEN FLAGS =====
+
+TCP_FLAGS vs CLIENT_TCP_FLAGS
+Identical: 96.37719509261487 %
+Different: 86595
+
+TCP_FLAGS vs SERVER_TCP_FLAGS
+Identical: 95.01747706853814 %
+Different: 119096
+
+CLIENT_TCP_FLAGS vs SERVER_TCP_FLAGS
+Identical: 91.40810157827029 %
+Different: 205370
+
+===== MOST FREQUENT COMBINATIONS =====
+TCP_FLAGS  CLIENT_TCP_FLAGS  SERVER_TCP_FLAGS
+27         27                27                  1140461
+0          0                 0                    559310
+24         24                24                   382938
+27         19                27                    84833
+           27                19                    61449
+25         25                25                    47778
+24         24                16                    47343
+19         19                19                    37599
+26         26                26                     8375
+18         18                18                     5540
+25         25                17                     2759
+2          2                 0                      2581
+17         17                17                     1574
+16         16                16                     1327
+                             0                      1026
+dtype: int64

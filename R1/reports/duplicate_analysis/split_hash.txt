@@ -1,0 +1,55 @@
+===== DUPLICATE ANALYSIS: split_hash =====
+Feature count: 32
+Rows analyzed: 2,390,275
+Unique fingerprints: 103,227
+Repeated groups (2+ rows): 21,926
+Rows in repeated groups: 2,308,974
+Extra duplicate rows: 2,287,048
+Groups mixing Label values: 8
+Rows in groups mixing Label values: 1,285
+
+Top mixed groups:
+
+Fingerprint: 12560706500872692102
+Rows: 1191
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 14753026030413900662
+Rows: 35
+Labels: 0|1
+Attack families: Benign|Exploits
+
+Fingerprint: 14643125492966432051
+Rows: 25
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 12914041844275130382
+Rows: 13
+Labels: 0|1
+Attack families: Benign|DoS
+
+Fingerprint: 5152040655733652074
+Rows: 8
+Labels: 0|1
+Attack families: Benign|Reconnaissance
+
+Fingerprint: 7737069552332819938
+Rows: 8
+Labels: 0|1
+Attack families: Benign|DoS
+
+Fingerprint: 14871234177140585867
+Rows: 3
+Labels: 0|1
+Attack families: Benign|DoS
+
+Fingerprint: 9331895320611078554
+Rows: 2
+Labels: 0|1
+Attack families: Benign|Exploits
+
+Method: 64-bit pandas row fingerprints over the listed features.
+Label and Attack were not used to build the fingerprints.
+Note: fingerprint collisions are theoretically possible; the 64-bit hash makes this risk negligible, but this is not a formal collision-free equality proof.

@@ -1,0 +1,21 @@
+===== R3 RESOURCE BASELINE =====
+Wed  2 Dec 20:57:11 UTC 2026
+
+===== CPU =====
+4
+CPU(s):                                  4
+On-line CPU(s) list:                     0-3
+Model name:                              11th Gen Intel(R) Core(TM) i5-1135G7 @ 2.40GHz
+NUMA node0 CPU(s):                       0-3
+
+===== RAM =====
+               total        used        free      shared  buff/cache   available
+Mem:           6.7Gi       2.4Gi       2.5Gi       3.0Mi       2.1Gi       4.3Gi
+Swap:             0B          0B          0B
+
+===== DISK =====
+Filesystem                         Size  Used Avail Use% Mounted on
+/dev/mapper/ubuntu--vg-ubuntu--lv   58G   16G   40G  28% /
+
+===== PYTHON =====
+Python 3.14.4

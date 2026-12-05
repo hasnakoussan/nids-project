@@ -1,0 +1,37 @@
+===== OFFICIAL FEATURE DEFINITIONS =====
+
+FLOW_DURATION_MILLISECONDS
+                   Feature                   Description
+FLOW_DURATION_MILLISECONDS Flow duration in milliseconds
+
+DURATION_IN
+    Feature                             Description
+DURATION_IN Client to Server stream duration (msec)
+
+DURATION_OUT
+     Feature                             Description
+DURATION_OUT Client to Server stream duration (msec)
+
+SRC_TO_DST_SECOND_BYTES
+                Feature          Description
+SRC_TO_DST_SECOND_BYTES Src to dst Bytes/sec
+
+DST_TO_SRC_SECOND_BYTES
+                Feature          Description
+DST_TO_SRC_SECOND_BYTES Dst to src Bytes/sec
+
+IN_BYTES
+ Feature              Description
+IN_BYTES Incoming number of bytes
+
+OUT_BYTES
+  Feature              Description
+OUT_BYTES Outgoing number of bytes
+
+SRC_TO_DST_AVG_THROUGHPUT
+                  Feature                   Description
+SRC_TO_DST_AVG_THROUGHPUT Src to dst average thpt (bps)
+
+DST_TO_SRC_AVG_THROUGHPUT
+                  Feature                   Description
+DST_TO_SRC_AVG_THROUGHPUT Dst to src average thpt (bps)
