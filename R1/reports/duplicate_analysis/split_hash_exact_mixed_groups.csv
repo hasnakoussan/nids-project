@@ -1,0 +1,9 @@
+rows,label_count,labels,attack_families,fingerprint
+1191,2,0|1,Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance,12560706500872692102
+35,2,0|1,Benign|Exploits,14753026030413900662
+25,2,0|1,Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance,14643125492966432051
+13,2,0|1,Benign|DoS,12914041844275130382
+8,2,0|1,Benign|Reconnaissance,5152040655733652074
+8,2,0|1,Benign|DoS,7737069552332819938
+3,2,0|1,Benign|DoS,14871234177140585867
+2,2,0|1,Benign|Exploits,9331895320611078554

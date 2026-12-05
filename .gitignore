@@ -21,3 +21,21 @@ data/
 venv/
 __pycache__/
 *.py[cod]
+
+# Local backups
+R1/backups/
+R1/README_before_detailed_update.md
+
+# Keep R1 analysis reports
+!R1/reports/
+!R1/reports/**/*.csv
+!R1/reports/*.csv
+
+# Local backups
+R1/backups/
+R1/README_before_detailed_update.md
+
+# Keep R1 analysis reports
+!R1/reports/
+!R1/reports/**/*.csv
+!R1/reports/*.csv

@@ -1,0 +1,19 @@
+===== AE SAMPLE DUPLICATE ANALYSIS =====
+Total rows: 500000
+Unique feature vectors: 469832
+Rows belonging to repeated groups: 53374
+Repeated groups: 23206
+Extra repeated rows: 30168
+Largest group size: 652
+
+===== GROUP SIZE DISTRIBUTION =====
+Groups of 2: 19503
+Groups of 3: 3028
+Groups of 4: 552
+Groups of 5: 100
+Groups of 6: 18
+Groups of 7: 1
+Groups of 578: 1
+Groups of 597: 1
+Groups of 634: 1
+Groups of 652: 1

@@ -1,0 +1,165 @@
+===== DUPLICATE ANALYSIS: features =====
+Feature count: 35
+Rows analyzed: 2,390,275
+Unique fingerprints: 1,978,971
+Repeated groups (2+ rows): 213,232
+Rows in repeated groups: 624,536
+Extra duplicate rows: 411,304
+Groups mixing Label values: 73
+Rows in groups mixing Label values: 673
+
+Top mixed groups:
+
+Fingerprint: 5431709933850694325
+Rows: 17
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 8346947482518425589
+Rows: 16
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 1681099929906677169
+Rows: 15
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 9065183142385331322
+Rows: 15
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 1994177436360886308
+Rows: 15
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 17128077121084261554
+Rows: 14
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 17299756596200116189
+Rows: 14
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 4126262260565236051
+Rows: 14
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 4870998239664047451
+Rows: 14
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 11274153310832388738
+Rows: 14
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 12652690873538178469
+Rows: 13
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 670118990693151835
+Rows: 13
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 18141368862194150185
+Rows: 13
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 17081765580425795255
+Rows: 12
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 6136917381949513401
+Rows: 12
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 5790236822208997130
+Rows: 12
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 2424196568882675256
+Rows: 11
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 2999549313310809739
+Rows: 11
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 14776970282464413153
+Rows: 11
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 8599562126696916661
+Rows: 10
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 16143377365475588914
+Rows: 10
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 8215966326740434589
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 9458326811038775595
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 14937945393243729345
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 4326912641387634120
+Rows: 9
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 15473183331126398319
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 14179411136062127739
+Rows: 9
+Labels: 0|1
+Attack families: Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 4867499371262253825
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 2685317230048964352
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Fingerprint: 2743148572323571436
+Rows: 9
+Labels: 0|1
+Attack families: Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+
+Method: 64-bit pandas row fingerprints over the listed features.
+Label and Attack were not used to build the fingerprints.
+Note: fingerprint collisions are theoretically possible; the 64-bit hash makes this risk negligible, but this is not a formal collision-free equality proof.
