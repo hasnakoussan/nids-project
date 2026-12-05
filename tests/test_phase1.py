@@ -135,8 +135,8 @@ def test_parametre_features_ignore_colonne_parasite(spark):
     base = _data(5000)
     rows = [(a, b, c, i) for i, (a, b, c) in enumerate(base)]
     rows += [(a, b, c, 10**6 + i) for i, (a, b, c) in enumerate(base[:2000])]  # index different
-    df = spark.createDataFrame(rows, ["f1", "f2", "Attack", "row_id"])
-    # par defaut row_id entre dans le hachage -> les doublons se separent (le piege de R3)
+    df = spark.createDataFrame(rows, ["f1", "f2", "Attack", "idx_parasite"])
+    # par defaut idx_parasite entre dans le hachage -> les doublons se separent (le piege de R3)
     bad = sp.add_split(df, 42).toPandas().groupby(["f1", "f2"])["split"].nunique()
     assert (bad > 1).any()
     # avec features=... explicite -> plus de fuite
@@ -182,3 +182,34 @@ def test_targets(spark):
     bad = spark.createDataFrame([(1, "Benign")], ["Label", "Attack"])
     with pytest.raises(ValueError):
         sp.check_targets(sp.add_targets(bad))
+
+
+def test_row_id_exclu_du_hachage_par_defaut(spark):
+    sp = _load_split()
+    base = _data(3000)
+    rows = [(a, b, c, i) for i, (a, b, c) in enumerate(base)]
+    rows += [(a, b, c, 10**6 + i) for i, (a, b, c) in enumerate(base[:1000])]
+    df = spark.createDataFrame(rows, ["f1", "f2", "Attack", "row_id"])
+    assert "row_id" not in sp.feature_columns(df)
+    n = sp.add_split(df, 42).toPandas().groupby(["f1", "f2"])["split"].nunique()
+    assert (n == 1).all()
+
+
+def test_features_file_cle_split_hash(tmp_path):
+    yaml = pytest.importorskip("yaml")
+    sp = _load_split()
+    f = tmp_path / "features.yaml"
+    f.write_text("features: [a, b, c]\nsplit_hash: [a, b]\n")
+    assert sp._load_features_file(str(f)) == ("split_hash", ["a", "b"])
+    g = tmp_path / "f2.yaml"
+    g.write_text("features: [a, b, c]\n")
+    assert sp._load_features_file(str(g)) == ("features", ["a", "b", "c"])
+
+
+def test_group_report(spark):
+    sp = _load_split()
+    rows = [(1, 1.0, "Worms")] * 5 + [(2, 2.0, "Worms")] + [(i, 0.5, "Benign") for i in range(10, 30)]
+    df = spark.createDataFrame(rows, ["f1", "f2", "y_fam"])
+    r = {x["y_fam"]: (x["rows"], x["groups"])
+         for x in sp.group_report(df, features=["f1", "f2"]).collect()}
+    assert r["Worms"] == (6, 2) and r["Benign"] == (20, 20)

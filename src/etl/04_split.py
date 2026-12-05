@@ -34,7 +34,7 @@ CLASSES = ["Benign", "Exploits", "Fuzzers", "Generic", "Reconnaissance",
            "DoS", "Analysis", "Backdoor", "Shellcode", "Worms"]
 
 # Colonnes qui ne sont PAS des variables explicatives
-NON_FEATURE_COLS = {"Label", "Attack", "label", "attack",
+NON_FEATURE_COLS = {"Label", "Attack", "label", "attack", "row_id", "src_row_id",
                     "y_bin", "y_fam", "y_fam_id", "split"}
 STRING_COLS = {"IPV4_SRC_ADDR", "IPV4_DST_ADDR", "Attack"}
 TRAIN_PCT, VAL_PCT = 60, 20  # le reste (20) = test
@@ -70,14 +70,28 @@ def check_targets(df: DataFrame):
         raise ValueError(f"{incoh} lignes ou y_bin contredit y_fam")
 
 
+def _normalized(cols):
+    """Colonnes normalisees pour le hachage : nombre -> double -> texte."""
+    return [F.coalesce(F.col(c).cast("double").cast("string"),
+                       F.col(c).cast("string")) for c in cols]
+
+
+def group_report(df: DataFrame, features=None, class_col: str = "y_fam") -> DataFrame:
+    """Par classe : nombre de lignes et de vecteurs distincts (groupes de hachage).
+    Une classe avec tres peu de groupes se repartit mal entre train/val/test,
+    car tous ses doublons vont dans le meme split."""
+    cols = feature_columns(df, features)
+    g = df.withColumn("_grp", F.xxhash64(*_normalized(cols)))
+    return g.groupBy(class_col).agg(F.count(F.lit(1)).alias("rows"),
+                                    F.countDistinct("_grp").alias("groups"))
+
+
 def add_split(df: DataFrame, seed: int = 42, features=None) -> DataFrame:
     """Ajoute la colonne `split` (train/val/test). Ne retire aucune ligne."""
     cols = feature_columns(df, features)
     if not cols:
         raise ValueError("Aucune colonne de variables trouvee pour le hachage.")
-    norm = [F.coalesce(F.col(c).cast("double").cast("string"),
-                       F.col(c).cast("string")) for c in cols]
-    bucket = F.pmod(F.xxhash64(F.lit(seed), *norm), F.lit(100))
+    bucket = F.pmod(F.xxhash64(F.lit(seed), *_normalized(cols)), F.lit(100))
     return df.withColumn(
         "split",
         F.when(bucket < TRAIN_PCT, "train")
@@ -104,9 +118,12 @@ def read_csv(spark, path: str) -> DataFrame:
 
 
 def _load_features_file(path):
+    """(cle, liste) a hacher : cle `split_hash` si presente, sinon `features`."""
     import yaml
     with open(path) as f:
-        return list(yaml.safe_load(f)["features"])
+        conf = yaml.safe_load(f)
+    key = "split_hash" if "split_hash" in conf else "features"
+    return key, list(conf[key])
 
 
 def main():
@@ -121,14 +138,15 @@ def main():
     from pyspark.sql import SparkSession
     spark = SparkSession.builder.appName("R2-04_split").getOrCreate()
     df = read_csv(spark, a.input) if a.input.endswith(".csv") else spark.read.parquet(a.input)
-    feats = _load_features_file(a.features_file) if a.features_file else None
+    key, feats = _load_features_file(a.features_file) if a.features_file else ("toutes", None)
     cols = feature_columns(df, feats)
-    print(f"[04_split] {len(cols)} variables hachees : {cols}")
+    print(f"[04_split] cle '{key}' : {len(cols)} variables hachees : {cols}")
     out = add_split(add_targets(df), seed=a.seed, features=cols)
     check_targets(out)
     out.write.mode("errorifexists").parquet(a.output)   # regle : on n'ecrase jamais
     rep = split_report(spark.read.parquet(a.output))
     rep.orderBy("y_fam").show(truncate=False)
+    group_report(spark.read.parquet(a.output), cols).orderBy("y_fam").show(truncate=False)
     if a.report:
         rep.orderBy("y_fam").toPandas().to_csv(a.report, index=False)
     spark.stop()
