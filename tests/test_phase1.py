@@ -20,9 +20,12 @@ def _load_split():
 
 @pytest.fixture(scope="module")
 def spark():
+    pytest.importorskip("pyspark")
     from pyspark.sql import SparkSession
     s = SparkSession.builder.master("local[2]").config(
-        "spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "4").getOrCreate()
+        "spark.ui.enabled", "false").config("spark.sql.shuffle.partitions", "4").config(
+        "spark.driver.host", "127.0.0.1").config("spark.driver.bindAddress", "127.0.0.1").config(
+        "spark.eventLog.enabled", "false").config("spark.hadoop.fs.defaultFS", "file:///").getOrCreate()
     yield s
     s.stop()
 
@@ -68,6 +71,18 @@ def test_binary_prf_is_not_macro():
     assert pr == M.binary_prf(y, [0, 0, 0, 1, 1, 0])
 
 
+def test_seuil_strict_avec_scores_egaux():
+    # 3 Benign et 2 Attack au meme score 0.7 (flux identiques) : seuil = 0.7
+    y = np.array([0, 0, 0, 0, 1, 1, 1])
+    s = np.array([.1, .7, .7, .7, .7, .7, .9])
+    assert M.predict_at_threshold(s, 0.7).tolist() == [0, 0, 0, 0, 0, 0, 1]
+    prec, rec, _ = M.prf_at_threshold(y, s, 0.7)
+    assert (prec, rec) == (1.0, 1 / 3)
+    # seuil au quantile du Benign : FPR <= 1 - q garanti avec ">"
+    q = np.quantile(s[y == 0], 0.75)
+    assert M.predict_at_threshold(s[y == 0], q).mean() <= 0.25
+
+
 def test_detection_rate_per_family():
     fam = ["Benign", "Benign", "Benign", "Benign", "DoS", "DoS", "Worms"]
     pred = [0, 0, 0, 1, 1, 0, 0]
@@ -87,6 +102,7 @@ def test_save_result(tmp_path):
 # ---------------- mapping ----------------
 def test_mapping_yaml_coherent_with_code():
     yaml = pytest.importorskip("yaml")
+    pytest.importorskip("pyspark")
     with open(os.path.join(ROOT, "conf", "mapping_familles.yaml")) as f:
         m = yaml.safe_load(f)
     assert len(m["classes"]) == 10
@@ -197,6 +213,7 @@ def test_row_id_exclu_du_hachage_par_defaut(spark):
 
 def test_features_file_cle_split_hash(tmp_path):
     yaml = pytest.importorskip("yaml")
+    pytest.importorskip("pyspark")
     sp = _load_split()
     f = tmp_path / "features.yaml"
     f.write_text("features: [a, b, c]\nsplit_hash: [a, b]\n")
@@ -213,3 +230,15 @@ def test_group_report(spark):
     r = {x["y_fam"]: (x["rows"], x["groups"])
          for x in sp.group_report(df, features=["f1", "f2"]).collect()}
     assert r["Worms"] == (6, 2) and r["Benign"] == (20, 20)
+
+
+def test_read_csv_row_id_entier(spark, tmp_path):
+    sp = _load_split()
+    f = tmp_path / "x.csv"
+    f.write_text("row_id,IPV4_SRC_ADDR,IN_BYTES,Label,Attack\n"
+                 "12345678901,1.2.3.4,10,0,Benign\n")
+    df = sp.read_csv(spark, str(f))
+    t = dict(df.dtypes)
+    assert t["row_id"] == "bigint" and t["IN_BYTES"] == "double"
+    assert t["Label"] == "int" and t["IPV4_SRC_ADDR"] == "string"
+    assert df.first()["row_id"] == 12345678901

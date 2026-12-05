@@ -2,6 +2,10 @@
 
 Ne dependent que de numpy et scikit-learn. Les scores sont des scores
 d'attaque (plus haut = plus suspect) ; y_true binaire = 1 pour Attack.
+
+CONVENTION DE SEUIL (commune R2/R3) : Attack si score > seuil (strict).
+Avec un seuil au quantile q du score Benign de val, cela garantit un FPR
+<= 1 - q sur val, meme quand de nombreux flux identiques ont le meme score.
 """
 import csv
 import os
@@ -42,9 +46,14 @@ def binary_prf(y_true, y_pred):
     return float(p[0]), float(r[0]), float(f[0])
 
 
+def predict_at_threshold(score, threshold):
+    """Prediction 0/1 selon la convention commune : Attack si score > threshold."""
+    return (np.asarray(score) > threshold).astype(int)
+
+
 def prf_at_threshold(y_true, score, threshold):
-    """binary_prf en predisant Attack quand score >= threshold."""
-    return binary_prf(y_true, (np.asarray(score) >= threshold).astype(int))
+    """binary_prf en predisant Attack quand score > threshold (strict)."""
+    return binary_prf(y_true, predict_at_threshold(score, threshold))
 
 
 def detection_rate_per_family(y_fam, y_pred_bin, classes=None):

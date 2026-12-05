@@ -15,6 +15,9 @@ IMPORTANT : `features` doit etre la liste des variables utilisees par les
 modeles (ou la plus petite liste utilisee : si deux flux sont egaux sur la
 petite liste ils partagent le split, donc aussi pour toute liste plus grande).
 
+Sortie par defaut : dataset complet + colonnes ajoutees (format du gold de R1).
+--labels-only : table row_id, y_bin, y_fam, y_fam_id, split (jointure par row_id).
+
 Usage cluster :
   spark-submit src/etl/04_split.py --input data.parquet --output out.parquet \
       --seed 42 [--features-file conf/features.yaml] [--report results/split_report.csv]
@@ -37,6 +40,8 @@ CLASSES = ["Benign", "Exploits", "Fuzzers", "Generic", "Reconnaissance",
 NON_FEATURE_COLS = {"Label", "Attack", "label", "attack", "row_id", "src_row_id",
                     "y_bin", "y_fam", "y_fam_id", "split"}
 STRING_COLS = {"IPV4_SRC_ADDR", "IPV4_DST_ADDR", "Attack"}
+LONG_COLS = {"row_id", "src_row_id"}          # identifiants : entiers (jointures R1)
+LABEL_TABLE_COLS = ["row_id", "y_bin", "y_fam", "y_fam_id", "split"]
 TRAIN_PCT, VAL_PCT = 60, 20  # le reste (20) = test
 
 
@@ -107,12 +112,14 @@ def split_report(df: DataFrame, class_col: str = "y_fam") -> DataFrame:
 
 def read_csv(spark, path: str) -> DataFrame:
     """Lecture CSV a schema explicite (pas d'inferSchema) : tout en double,
-    sauf IP et Attack en texte et Label en entier."""
-    from pyspark.sql.types import DoubleType, IntegerType, StringType, StructField, StructType
+    sauf IP et Attack en texte, Label en entier et row_id / src_row_id en long."""
+    from pyspark.sql.types import (DoubleType, IntegerType, LongType, StringType,
+                                   StructField, StructType)
     header = spark.read.csv(path, header=True).columns
     def ftype(c):
         return (StringType() if c in STRING_COLS else
-                IntegerType() if c == "Label" else DoubleType())
+                IntegerType() if c == "Label" else
+                LongType() if c in LONG_COLS else DoubleType())
     return spark.read.csv(path, header=True,
                           schema=StructType([StructField(c, ftype(c)) for c in header]))
 
@@ -133,6 +140,8 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--features-file", help="YAML avec une cle `features:` (liste)")
     p.add_argument("--report", help="CSV du tableau classe x split")
+    p.add_argument("--labels-only", action="store_true",
+                   help="n'ecrit que row_id, y_bin, y_fam, y_fam_id, split (table de jointure)")
     a = p.parse_args()
 
     from pyspark.sql import SparkSession
@@ -143,10 +152,15 @@ def main():
     print(f"[04_split] cle '{key}' : {len(cols)} variables hachees : {cols}")
     out = add_split(add_targets(df), seed=a.seed, features=cols)
     check_targets(out)
+    if a.labels_only:
+        if "row_id" not in out.columns:
+            raise ValueError("--labels-only demande une colonne row_id dans l'entree")
+        out = out.select(*LABEL_TABLE_COLS)
     out.write.mode("errorifexists").parquet(a.output)   # regle : on n'ecrase jamais
     rep = split_report(spark.read.parquet(a.output))
     rep.orderBy("y_fam").show(truncate=False)
-    group_report(spark.read.parquet(a.output), cols).orderBy("y_fam").show(truncate=False)
+    if not a.labels_only:
+        group_report(spark.read.parquet(a.output), cols).orderBy("y_fam").show(truncate=False)
     if a.report:
         rep.orderBy("y_fam").toPandas().to_csv(a.report, index=False)
     spark.stop()
