@@ -1,0 +1,151 @@
+===== DURATION FEATURES INVESTIGATION =====
+Rows analyzed: 2,390,275
+
+===== ZERO AND NON-ZERO DISTRIBUTION =====
+
+FLOW_DURATION_MILLISECONDS
+Zero: 2,246,071 (93.97%)
+Non-zero: 144,204 (6.03%)
+Minimum: 0
+Maximum: 4294965
+Mean: 259111.7193
+Median: 0.0000
+Most frequent values:
+FLOW_DURATION_MILLISECONDS
+0          2246071
+4294951      78575
+4294952      47254
+4294936       7522
+4294920       3158
+4294935       2424
+4294904        820
+4294905        756
+4294889        656
+4294921        436
+
+DURATION_IN
+Zero: 2,248,448 (94.07%)
+Non-zero: 141,827 (5.93%)
+Minimum: 0
+Maximum: 1047
+Mean: 1.3038
+Median: 0.0000
+Most frequent values:
+DURATION_IN
+0     2248448
+16      77134
+15      46399
+31       7486
+47       3146
+32       2407
+63        822
+62        754
+78        653
+46        435
+
+DURATION_OUT
+Zero: 2,251,011 (94.17%)
+Non-zero: 139,264 (5.83%)
+Minimum: 0
+Maximum: 875
+Mean: 1.1532
+Median: 0.0000
+Most frequent values:
+DURATION_OUT
+0     2251011
+16      76436
+15      45997
+31       7356
+47       3019
+32       2333
+63        749
+62        728
+78        589
+46        417
+
+===== DISTRIBUTION BY LABEL =====
+
+FLOW_DURATION_MILLISECONDS
+         count          mean  median  min      max
+Label
+0      2295222  251113.07182     0.0    0  4294965
+1        95053  452253.14311     0.0    0  4294965
+
+DURATION_IN
+         count      mean  median  min   max
+Label
+0      2295222  1.226132     0.0    0  1047
+1        95053  3.179784     0.0    0   875
+
+DURATION_OUT
+         count      mean  median  min  max
+Label
+0      2295222  1.108219     0.0    0  687
+1        95053  2.240455     0.0    0  875
+
+===== ZERO RATE BY LABEL =====
+
+FLOW_DURATION_MILLISECONDS
+Label
+0    94.153289
+1    89.470085
+
+DURATION_IN
+Label
+0    94.248095
+1    89.681546
+
+DURATION_OUT
+Label
+0    94.306738
+1    90.961884
+
+===== DISTRIBUTION BY ATTACK FAMILY =====
+
+FLOW_DURATION_MILLISECONDS
+                  count           mean  median
+Attack
+Analysis           2299  216706.216181     0.0
+Backdoor           2169  257416.177962     0.0
+Benign          2295222  251113.071820     0.0
+DoS                5794  513700.570245     0.0
+Exploits          31551  697651.286108     0.0
+Fuzzers           22310  437577.860645     0.0
+Generic           16560  178955.465761     0.0
+Reconnaissance    12779  302820.435715     0.0
+Shellcode          1427  159518.121233     0.0
+Worms               164  733284.195122     0.0
+
+DURATION_IN
+                  count      mean  median
+Attack
+Analysis           2299  3.732492     0.0
+Backdoor           2169  4.583218     0.0
+Benign          2295222  1.226132     0.0
+DoS                5794  5.317397     0.0
+Exploits          31551  3.426167     0.0
+Fuzzers           22310  4.342044     0.0
+Generic           16560  1.449094     0.0
+Reconnaissance    12779  1.772752     0.0
+Shellcode          1427  0.580238     0.0
+Worms               164  2.853659     0.0
+
+DURATION_OUT
+                  count      mean  median
+Attack
+Analysis           2299  1.889517     0.0
+Backdoor           2169  0.186722     0.0
+Benign          2295222  1.108219     0.0
+DoS                5794  3.593890     0.0
+Exploits          31551  3.022091     0.0
+Fuzzers           22310  2.871627     0.0
+Generic           16560  0.869565     0.0
+Reconnaissance    12779  0.958213     0.0
+Shellcode          1427  0.603364     0.0
+Worms               164  2.853659     0.0
+
+===== RELATION BETWEEN DURATION FEATURES =====
+                            FLOW_DURATION_MILLISECONDS  DURATION_IN  DURATION_OUT
+FLOW_DURATION_MILLISECONDS                    1.000000     0.522498      0.677616
+DURATION_IN                                   0.522498     1.000000      0.673805
+DURATION_OUT                                  0.677616     0.673805      1.000000

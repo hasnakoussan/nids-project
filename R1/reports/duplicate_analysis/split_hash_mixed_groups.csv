@@ -1,0 +1,9 @@
+fingerprint,rows,labels,attack_families
+12560706500872692102,1191,0|1,Analysis|Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+14753026030413900662,35,0|1,Benign|Exploits
+14643125492966432051,25,0|1,Backdoor|Benign|DoS|Exploits|Fuzzers|Generic|Reconnaissance
+12914041844275130382,13,0|1,Benign|DoS
+5152040655733652074,8,0|1,Benign|Reconnaissance
+7737069552332819938,8,0|1,Benign|DoS
+14871234177140585867,3,0|1,Benign|DoS
+9331895320611078554,2,0|1,Benign|Exploits

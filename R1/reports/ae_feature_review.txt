@@ -1,0 +1,55 @@
+===== AE FEATURE REVIEW =====
+Total dataset rows: 2390275
+Benign rows: 2295222
+Candidate features: 39
+
+===== CANDIDATE FEATURE STATISTICS =====
+L4_SRC_PORT | dtype=int64 | unique=64596 | zero_pct=0.04% | missing=0 | min=0 | max=65535
+L4_DST_PORT | dtype=int64 | unique=64588 | zero_pct=0.04% | missing=0 | min=0 | max=65535
+PROTOCOL | dtype=int64 | unique=6 | zero_pct=0.00% | missing=0 | min=1 | max=132
+L7_PROTO | dtype=float64 | unique=76 | zero_pct=63.61% | missing=0 | min=0.0 | max=248.0
+IN_BYTES | dtype=int64 | unique=10457 | zero_pct=0.00% | missing=0 | min=1 | max=18955214
+IN_PKTS | dtype=int64 | unique=765 | zero_pct=0.00% | missing=0 | min=1 | max=14006
+OUT_BYTES | dtype=int64 | unique=15099 | zero_pct=0.73% | missing=0 | min=0 | max=14658518
+OUT_PKTS | dtype=int64 | unique=1136 | zero_pct=0.73% | missing=0 | min=0 | max=11078
+TCP_FLAGS | dtype=int64 | unique=15 | zero_pct=22.76% | missing=0 | min=0 | max=31
+CLIENT_TCP_FLAGS | dtype=int64 | unique=15 | zero_pct=22.77% | missing=0 | min=0 | max=31
+SERVER_TCP_FLAGS | dtype=int64 | unique=15 | zero_pct=22.89% | missing=0 | min=0 | max=31
+FLOW_DURATION_MILLISECONDS | dtype=int64 | unique=110 | zero_pct=94.15% | missing=0 | min=0 | max=4294965
+DURATION_IN | dtype=int64 | unique=110 | zero_pct=94.25% | missing=0 | min=0 | max=1047
+DURATION_OUT | dtype=int64 | unique=80 | zero_pct=94.31% | missing=0 | min=0 | max=687
+MIN_TTL | dtype=int64 | unique=13 | zero_pct=0.52% | missing=0 | min=0 | max=255
+MAX_TTL | dtype=int64 | unique=15 | zero_pct=0.52% | missing=0 | min=0 | max=255
+LONGEST_FLOW_PKT | dtype=int64 | unique=1081 | zero_pct=0.00% | missing=0 | min=32 | max=1500
+SHORTEST_FLOW_PKT | dtype=int64 | unique=357 | zero_pct=0.00% | missing=0 | min=32 | max=1500
+MIN_IP_PKT_LEN | dtype=int64 | unique=39 | zero_pct=0.73% | missing=0 | min=0 | max=578
+SRC_TO_DST_SECOND_BYTES | dtype=float64 | unique=11689 | zero_pct=0.00% | missing=0 | min=52.0 | max=164690202486194.0
+DST_TO_SRC_SECOND_BYTES | dtype=float64 | unique=16393 | zero_pct=0.73% | missing=0 | min=0.0 | max=261705812041460.0
+RETRANSMITTED_IN_BYTES | dtype=int64 | unique=5576 | zero_pct=28.63% | missing=0 | min=0 | max=9477527
+RETRANSMITTED_IN_PKTS | dtype=int64 | unique=373 | zero_pct=28.63% | missing=0 | min=0 | max=7001
+RETRANSMITTED_OUT_BYTES | dtype=int64 | unique=10219 | zero_pct=27.10% | missing=0 | min=0 | max=7329139
+RETRANSMITTED_OUT_PKTS | dtype=int64 | unique=581 | zero_pct=27.10% | missing=0 | min=0 | max=5536
+SRC_TO_DST_AVG_THROUGHPUT | dtype=int64 | unique=9519 | zero_pct=0.00% | missing=0 | min=0 | max=4277408000
+DST_TO_SRC_AVG_THROUGHPUT | dtype=int64 | unique=17479 | zero_pct=0.73% | missing=0 | min=0 | max=4293904000
+NUM_PKTS_UP_TO_128_BYTES | dtype=int64 | unique=913 | zero_pct=0.53% | missing=0 | min=0 | max=2718
+NUM_PKTS_128_TO_256_BYTES | dtype=int64 | unique=98 | zero_pct=74.23% | missing=0 | min=0 | max=168
+NUM_PKTS_256_TO_512_BYTES | dtype=int64 | unique=98 | zero_pct=68.26% | missing=0 | min=0 | max=2710
+NUM_PKTS_512_TO_1024_BYTES | dtype=int64 | unique=115 | zero_pct=79.71% | missing=0 | min=0 | max=484
+NUM_PKTS_1024_TO_1514_BYTES | dtype=int64 | unique=954 | zero_pct=57.12% | missing=0 | min=0 | max=12274
+TCP_WIN_MAX_IN | dtype=int64 | unique=7502 | zero_pct=24.61% | missing=0 | min=0 | max=65533
+TCP_WIN_MAX_OUT | dtype=int64 | unique=5357 | zero_pct=22.89% | missing=0 | min=0 | max=65531
+ICMP_TYPE | dtype=int64 | unique=1203 | zero_pct=28.67% | missing=0 | min=0 | max=65317
+ICMP_IPV4_TYPE | dtype=int64 | unique=256 | zero_pct=28.67% | missing=0 | min=0 | max=255
+DNS_QUERY_TYPE | dtype=int64 | unique=13 | zero_pct=84.36% | missing=0 | min=0 | max=32769
+DNS_TTL_ANSWER | dtype=int64 | unique=27 | zero_pct=84.39% | missing=0 | min=0 | max=4283358309
+FTP_COMMAND_RET_CODE | dtype=float64 | unique=12 | zero_pct=81.47% | missing=0 | min=0.0 | max=331.0
+
+Excluded provisionally:
+Attack
+DNS_QUERY_ID
+IPV4_DST_ADDR
+IPV4_SRC_ADDR
+Label
+MAX_IP_PKT_LEN
+
+NOTE: This is a preliminary review, not the final model feature list.

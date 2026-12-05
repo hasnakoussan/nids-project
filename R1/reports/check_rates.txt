@@ -1,0 +1,16 @@
+===== DECIMAL DISTRIBUTION BY FILE POSITION =====
+Rows 0 - 99999: 26 decimal rows, 19 attacks
+Rows 1000000 - 1099999: 8 decimal rows, 8 attacks
+Rows 1100000 - 1199999: 43 decimal rows, 43 attacks
+Rows 1200000 - 1299999: 48 decimal rows, 41 attacks
+Rows 1300000 - 1399999: 36 decimal rows, 35 attacks
+Rows 1400000 - 1499999: 39 decimal rows, 35 attacks
+Rows 1500000 - 1599999: 35 decimal rows, 35 attacks
+Rows 1600000 - 1699999: 56 decimal rows, 55 attacks
+Rows 1700000 - 1799999: 41 decimal rows, 41 attacks
+Rows 1800000 - 1899999: 35 decimal rows, 35 attacks
+Rows 1900000 - 1999999: 46 decimal rows, 45 attacks
+Rows 2000000 - 2099999: 53 decimal rows, 52 attacks
+Rows 2100000 - 2199999: 39 decimal rows, 39 attacks
+Rows 2200000 - 2299999: 51 decimal rows, 50 attacks
+Rows 2300000 - 2390274: 32 decimal rows, 28 attacks

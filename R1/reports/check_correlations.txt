@@ -1,0 +1,42 @@
+===== FULL DATASET CORRELATION CHECK =====
+Rows analyzed: 2390275
+
+LONGEST_FLOW_PKT <-> MAX_IP_PKT_LEN
+Pearson correlation: 1.000000
+Exactly equal values: 100.00%
+Different values: 0
+
+ICMP_TYPE <-> ICMP_IPV4_TYPE
+Pearson correlation: 1.000000
+Exactly equal values: 29.15%
+Different values: 1,693,429
+
+OUT_BYTES <-> RETRANSMITTED_OUT_BYTES
+Pearson correlation: 0.999980
+Exactly equal values: 2.22%
+Different values: 2,337,195
+
+MIN_TTL <-> MAX_TTL
+Pearson correlation: 0.999950
+Exactly equal values: 16.67%
+Different values: 1,991,733
+
+IN_BYTES <-> RETRANSMITTED_IN_BYTES
+Pearson correlation: 0.999248
+Exactly equal values: 0.00%
+Different values: 2,390,275
+
+TCP_FLAGS <-> CLIENT_TCP_FLAGS
+Pearson correlation: 0.990971
+Exactly equal values: 96.38%
+Different values: 86,595
+
+TCP_FLAGS <-> SERVER_TCP_FLAGS
+Pearson correlation: 0.986979
+Exactly equal values: 95.02%
+Different values: 119,096
+
+OUT_BYTES <-> OUT_PKTS
+Pearson correlation: 0.970138
+Exactly equal values: 2.22%
+Different values: 2,337,195
