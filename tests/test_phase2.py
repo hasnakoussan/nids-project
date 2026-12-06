@@ -36,7 +36,8 @@ def fake_csv(tmp_path_factory):
 def fake_gold_parquet(spark, fake_csv, tmp_path_factory):
     """Format attendu de R1 : cibles + split deja presents."""
     p = str(tmp_path_factory.mktemp("g") / "gold")
-    df, _ = S.ensure_targets_and_split(S.load(spark, fake_csv), seed=42)
+    df, _ = S.ensure_targets_and_split(S.load(spark, fake_csv), seed=42,
+                                       allow_local_split=True)
     df.write.parquet(p)
     return p
 
@@ -49,6 +50,7 @@ def _rows(path):
 def test_e1_bin_csv_brut(spark, fake_csv, tmp_path):
     res = tmp_path / "r.csv"
     args = S.parse_args(["--input", fake_csv, "--dataset", "fake", "--task", "bin",
+                         "--local-split",
                          "--results", str(res), "--confusion-dir", str(tmp_path)])
     out = S.run(args, spark)
     assert set(out) == {"train", "val"}                       # test jamais lu sans --final
@@ -102,9 +104,41 @@ def test_e1_avec_features_yaml_du_projet(spark, fake_csv, tmp_path):
     with open(conf_path) as f:
         conf = yaml.safe_load(f)
     args = S.parse_args(["--input", fake_csv, "--dataset", "fake", "--task", "bin",
-                         "--features-file", conf_path, "--results", str(tmp_path / "r.csv"),
+                         "--features-file", conf_path, "--local-split",
+                         "--results", str(tmp_path / "r.csv"),
                          "--confusion-dir", str(tmp_path)])
     df = S.load(spark, fake_csv)
     assert len(S.feature_list(df, conf_path)) == len(conf["features"])
     out = S.run(args, spark)
     assert set(out) == {"train", "val"} and out["val"]["n_rows"] > 0
+
+
+def test_sans_split_officiel_erreur(spark, fake_csv, tmp_path):
+    args = S.parse_args(["--input", fake_csv, "--dataset", "fake",
+                         "--results", str(tmp_path / "r.csv")])
+    with pytest.raises(ValueError, match="split-table"):
+        S.run(args, spark)
+
+
+def test_jointure_table_officielle(spark, fake_csv, tmp_path):
+    """Donnees sans split + table row_id -> split : on retrouve exactement la table."""
+    import pandas as pd
+    from pyspark.sql import functions as F
+    raw = pd.read_csv(fake_csv)
+    raw.insert(0, "row_id", range(len(raw)))
+    raw_path = str(tmp_path / "raw.csv")
+    raw.to_csv(raw_path, index=False)
+    df, _ = S.ensure_targets_and_split(S.load(spark, raw_path), seed=7,
+                                       allow_local_split=True)
+    table = str(tmp_path / "split_labels")
+    df.select("row_id", "y_bin", "y_fam", "y_fam_id", "split").write.parquet(table)
+    joined, added = S.ensure_targets_and_split(S.load(spark, raw_path), seed=42,
+                                               split_table=table)
+    assert added == ["split (table officielle)"]
+    a = {r["row_id"]: r["split"] for r in df.select("row_id", "split").collect()}
+    b = {r["row_id"]: r["split"] for r in joined.select("row_id", "split").collect()}
+    assert a == b
+    shifted = table + "_decale"                          # row_id decales d'une ligne
+    spark.read.parquet(table).withColumn("row_id", F.col("row_id") + 1).write.parquet(shifted)
+    with pytest.raises(ValueError):
+        S.ensure_targets_and_split(S.load(spark, raw_path), seed=42, split_table=shifted)

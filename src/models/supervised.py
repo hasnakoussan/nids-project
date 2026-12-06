@@ -1,24 +1,35 @@
 """supervised.py (R2) - modeles supervises Spark MLlib, de bout en bout.
 
-Phase 2 : regression logistique (E1). Les phases 3-4 ajoutent RF / GBT /
-un-contre-tous et les strategies de desequilibre dans ce meme fichier.
+Modeles : logreg (E1), rf (Random Forest), gbt (GBT, binaire seulement),
+ovr_gbt (GBT un-contre-tous, multi-classes seulement).
 
 Chaine : lecture -> cibles + split (si absents) -> controles de schema ->
 log1p + standardisation -> modele -> scores -> metriques (metrics.py) ->
 lignes dans le CSV de resultats.
 
-Regle : le split `test` n'est evalue qu'avec --final (lecture unique a la fin).
+Regles :
+  - le split `test` n'est evalue qu'avec --final (lecture unique a la fin) ;
+  - --grid regle les hyperparametres sur `val` UNIQUEMENT (interdit avec --final) ;
+    on relance ensuite le meilleur reglage avec --params ... --final.
 
 Exemples :
   python src/models/supervised.py --local --input data/gold_sample_v0 \
       --features-file conf/features.yaml --dataset gold_sample_v0 --task bin
   python src/models/supervised.py --local --input data/gold_sample_v0 \
       --features-file conf/features.yaml --dataset gold_sample_v0 --task fam
+  # phase 3 : grille sur val, puis lecture unique du test avec le meilleur reglage
+  python src/models/supervised.py --local --input <rf_train_balanced_v1> \
+      --features-file conf/features.yaml --dataset rf_train_balanced_v1 \
+      --experiment E2 --model rf --task bin --grid "numTrees=50,100;maxDepth=8,12"
+  python src/models/supervised.py ... --model rf --task bin \
+      --params "numTrees=100,maxDepth=12" --final --model-out <dossier>
 """
 import argparse
 import importlib.util
+import itertools
 import os
 import sys
+import time
 
 import numpy as np
 
@@ -40,6 +51,8 @@ SP = _load_split_module()
 CLASSES = SP.CLASSES
 FPR_POINTS = [0.001, 0.01, 0.05]          # memes points que R3 (0,1 %, 1 %, 5 %)
 SPLITS = ("train", "val", "test")
+MODELS = ["logreg", "rf", "gbt", "ovr_gbt"]
+INT_PARAMS = {"maxIter", "numTrees", "maxDepth", "maxBins", "minInstancesPerNode", "seed"}
 
 
 # ---------------------------------------------------------------- donnees
@@ -50,16 +63,56 @@ def load(spark, path):
     return spark.read.parquet(path)
 
 
-def ensure_targets_and_split(df, seed, split_features=None):
-    """Ajoute y_bin / y_fam / y_fam_id / split seulement s'ils manquent
-    (gold_sample de R1 = deja presents ; CSV brut = a calculer)."""
+def join_split_table(df, split_table_path):
+    """Jointure 1-1 sur row_id avec la table officielle (split_labels_v1.parquet).
+    Controle anti-decalage : y_bin == Label et y_fam == Attack si presents."""
+    from pyspark.sql import functions as F
+    if "row_id" not in df.columns:
+        raise ValueError("--split-table demande une colonne row_id dans les donnees")
+    spark = df.sparkSession
+    tab = spark.read.parquet(split_table_path).select("row_id", "y_bin", "y_fam",
+                                                      "y_fam_id", "split")
+    base = df.drop("y_bin", "y_fam", "y_fam_id", "split")
+    out = base.join(tab, "row_id", "left")
+    n_in, n_missing = df.count(), out.filter(F.col("split").isNull()).count()
+    if n_missing:
+        raise ValueError(f"{n_missing} lignes sans split dans {split_table_path}")
+    if out.count() != n_in:
+        raise ValueError("row_id en double dans la table de split")
+    checks = []
+    if "Label" in out.columns:
+        checks.append(F.col("Label").cast("int") != F.col("y_bin"))
+    if "Attack" in out.columns:
+        checks.append(F.trim(F.col("Attack").cast("string")) != F.col("y_fam"))
+    for c in checks:
+        if out.filter(c).count():
+            raise ValueError("Label/Attack differents de y_bin/y_fam : row_id decales")
+    return out
+
+
+def ensure_targets_and_split(df, seed, split_features=None, split_table=None,
+                             allow_local_split=False):
+    """Cibles + split. Ordre de priorite pour le split :
+      1. colonne `split` deja presente (livraisons de R1) ;
+      2. --split-table : jointure sur row_id avec la table OFFICIELLE (split_v1) ;
+      3. --local-split : split calcule ici (add_split_balanced), UNIQUEMENT pour
+         les tests / faux jeux : jamais pour un resultat a rapporter.
+    Sinon : erreur, pour que R2 et R3 soient toujours evalues sur les memes lignes."""
     added = []
+    if "split" not in df.columns and split_table:
+        df = join_split_table(df, split_table)
+        added.append("split (table officielle)")
     if not {"y_bin", "y_fam", "y_fam_id"} <= set(df.columns):
         df = SP.add_targets(df)
         added.append("cibles")
     if "split" not in df.columns:
-        df = SP.add_split(df, seed=seed, features=split_features)
-        added.append("split")
+        if not allow_local_split:
+            raise ValueError(
+                "Pas de colonne split : utiliser --split-table "
+                "R2/split_v1/split_labels_v1.parquet (split officiel). "
+                "--local-split est reserve aux tests sur faux jeux.")
+        df = SP.add_split_balanced(df, seed=seed, features=split_features)
+        added.append("split LOCAL (tests uniquement, ne pas rapporter)")
     return df, added
 
 
@@ -126,18 +179,70 @@ def add_class_weights(df, label_col):
 
 
 # ---------------------------------------------------------------- modeles
+def parse_params(text):
+    """'numTrees=100,maxDepth=10' -> {'numTrees': 100, 'maxDepth': 10}."""
+    out = {}
+    for kv in filter(None, (text or "").split(",")):
+        k, v = kv.split("=")
+        k = k.strip()
+        out[k] = int(v) if k in INT_PARAMS else float(v)
+    return out
+
+
+def parse_grid(text):
+    """'numTrees=50,100;maxDepth=5,10' -> liste de dicts (produit cartesien)."""
+    axes = []
+    for part in filter(None, (text or "").split(";")):
+        k, vals = part.split("=")
+        k = k.strip()
+        axes.append([(k, int(v) if k in INT_PARAMS else float(v)) for v in vals.split(",")])
+    return [dict(c) for c in itertools.product(*axes)] if axes else [{}]
+
+
+def params_tag(params):
+    return ",".join(f"{k}={v:g}" if isinstance(v, float) else f"{k}={v}"
+                    for k, v in sorted(params.items()))
+
+
 def make_estimator(model, task, seed, weight_col=None, params=None):
-    from pyspark.ml.classification import LogisticRegression
-    params = params or {}
+    """Estimateur Spark MLlib. Valeurs par defaut raisonnables pour un PC de
+    8 a 16 Go ; a regler avec --grid sur val."""
+    from pyspark.ml.classification import (GBTClassifier, LogisticRegression,
+                                           OneVsRest, RandomForestClassifier)
+    p = params or {}
     label = "y_bin" if task == "bin" else "y_fam_id"
     if model == "logreg":
         est = LogisticRegression(
             featuresCol="features", labelCol=label,
             family="binomial" if task == "bin" else "multinomial",
-            maxIter=params.get("maxIter", 100), regParam=params.get("regParam", 1e-3),
-            elasticNetParam=params.get("elasticNetParam", 0.0), standardization=False)
+            maxIter=p.get("maxIter", 100), regParam=p.get("regParam", 1e-3),
+            elasticNetParam=p.get("elasticNetParam", 0.0), standardization=False)
+    elif model == "rf":
+        est = RandomForestClassifier(
+            featuresCol="features", labelCol=label, seed=seed,
+            numTrees=p.get("numTrees", 100), maxDepth=p.get("maxDepth", 10),
+            maxBins=p.get("maxBins", 64), minInstancesPerNode=p.get("minInstancesPerNode", 1),
+            subsamplingRate=p.get("subsamplingRate", 1.0), featureSubsetStrategy="sqrt")
+    elif model in ("gbt", "ovr_gbt"):
+        if model == "gbt" and task != "bin":
+            raise ValueError("gbt = binaire seulement ; en multi-classes : --model ovr_gbt")
+        if model == "ovr_gbt" and task != "fam":
+            raise ValueError("ovr_gbt = multi-classes seulement ; en binaire : --model gbt")
+        gbt = GBTClassifier(
+            featuresCol="features", labelCol=label, seed=seed,
+            maxIter=p.get("maxIter", 50), maxDepth=p.get("maxDepth", 5),
+            stepSize=p.get("stepSize", 0.1), maxBins=p.get("maxBins", 64),
+            subsamplingRate=p.get("subsamplingRate", 1.0))
+        if weight_col:
+            gbt.setWeightCol(weight_col)
+        if model == "gbt":
+            return gbt
+        est = OneVsRest(classifier=gbt, featuresCol="features", labelCol=label)
+        if weight_col:
+            est.setWeightCol(weight_col)
+        return est
     else:
-        raise ValueError(f"modele inconnu : {model} (phase 3 : rf, gbt, ovr_gbt)")
+        raise ValueError(f"modele inconnu : {model} (choix : {MODELS})")
     if weight_col:
         est.setWeightCol(weight_col)
     return est
@@ -194,14 +299,16 @@ def multiclass_metrics(d):
 
 
 # ---------------------------------------------------------------- main
-def run(args, spark):
+def prepare(args, spark):
+    """Lecture, cibles, split, controles, variables (log1p), poids. Mis en cache."""
     df = load(spark, args.input)
     split_feats = None
     if args.features_file:                       # split sur split_hash si present
         import yaml
         with open(args.features_file) as f:
             split_feats = yaml.safe_load(f).get("split_hash")
-    df, added = ensure_targets_and_split(df, args.seed, split_feats)
+    df, added = ensure_targets_and_split(df, args.seed, split_feats,
+                                         args.split_table, args.local_split)
     if added:
         print(f"[E] ajoute par 04_split : {added}")
     warnings, counts = check_schema(df)
@@ -217,13 +324,19 @@ def run(args, spark):
     weight_col = None
     if args.class_weight:
         df, weight_col = add_class_weights(df, label), "w"
+    return df.cache(), feat_cols, weight_col
 
-    train = df.filter("split = 'train'").cache()
-    est = make_estimator(args.model, args.task, args.seed, weight_col)
-    model = build_pipeline(feat_cols, est).fit(train)
 
-    eval_splits = ["train", "val"] + (["test"] if args.final else [])
-    model_name = args.model + ("_cw" if args.class_weight else "")
+def fit_and_evaluate(df, feat_cols, weight_col, args, params, eval_splits):
+    """Entraine sur train, evalue sur eval_splits, ecrit les lignes du CSV."""
+    t0 = time.time()
+    est = make_estimator(args.model, args.task, args.seed, weight_col, params)
+    model = build_pipeline(feat_cols, est).fit(df.filter("split = 'train'"))
+    fit_s = time.time() - t0
+
+    base = args.model + ("_cw" if args.class_weight else "")
+    tag = params_tag(params)
+    model_name = f"{base}_{args.task}" + (f"[{tag}]" if tag else "")
     results = {}
     for s in eval_splits:
         d = predictions_to_numpy(model.transform(df.filter(f"split = '{s}'")), args.task)
@@ -233,21 +346,52 @@ def run(args, spark):
             mets, cm = multiclass_metrics(d)
             if args.confusion_dir:
                 os.makedirs(args.confusion_dir, exist_ok=True)
+                safe = (model_name.replace("[", "_").replace("]", "")
+                        .replace(",", "_").replace("=", ""))
                 np.savetxt(os.path.join(args.confusion_dir,
-                           f"cm_{args.experiment}_{model_name}_{args.task}_{s}.csv"),
+                           f"cm_{args.experiment}_{safe}_{s}.csv"),
                            cm, fmt="%d", delimiter=",", header=",".join(CLASSES))
         mets["n_rows"] = len(d["y_bin"])
+        if s == "train":
+            mets["fit_seconds"] = fit_s
         results[s] = mets
         for m, v in mets.items():
-            M.save_result(args.results, args.experiment, f"{model_name}_{args.task}",
+            M.save_result(args.results, args.experiment, model_name,
                           args.dataset, s, m, v, args.seed)
         main_m = "pr_auc" if args.task == "bin" else "macro_f1"
-        print(f"[E] {s:5s} n={mets['n_rows']:>8d}  {main_m}={mets.get(main_m, float('nan')):.4f}")
+        print(f"[E] {model_name:40s} {s:5s} n={mets['n_rows']:>8d}  "
+              f"{main_m}={mets.get(main_m, float('nan')):.4f}")
+    return results, model
 
+
+def run(args, spark):
+    if args.grid and args.final:
+        raise ValueError("--grid et --final sont incompatibles : on regle sur val, "
+                         "puis on relance le meilleur reglage avec --params ... --final")
+    if args.grid and args.model_out:
+        raise ValueError("--model-out avec --grid : relancer le meilleur reglage avec --params")
+    df, feat_cols, weight_col = prepare(args, spark)
+    main_m = "pr_auc" if args.task == "bin" else "macro_f1"
+
+    if args.grid:
+        combos = [{**parse_params(args.params), **g} for g in parse_grid(args.grid)]
+        print(f"[E] grille : {len(combos)} reglages, evalues sur val uniquement")
+        scores = []
+        for params in combos:
+            res, _ = fit_and_evaluate(df, feat_cols, weight_col, args, params, ["val"])
+            scores.append((res["val"].get(main_m, float("nan")), params))
+        best_score, best = max(scores, key=lambda x: x[0])
+        print(f'[E] MEILLEUR sur val : {main_m}={best_score:.4f} avec --params "{params_tag(best)}"')
+        df.unpersist()
+        return {"grid": scores, "best": best}
+
+    eval_splits = ["train", "val"] + (["test"] if args.final else [])
+    results, model = fit_and_evaluate(df, feat_cols, weight_col, args,
+                                      parse_params(args.params), eval_splits)
     if args.model_out:
         model.write().save(args.model_out)        # echoue si le dossier existe : jamais ecrase
         print(f"[E] modele sauvegarde : {args.model_out}")
-    train.unpersist()
+    df.unpersist()
     return results
 
 
@@ -256,12 +400,18 @@ def parse_args(argv=None):
     p.add_argument("--input", required=True, help="dossier Parquet ou fichier .csv")
     p.add_argument("--dataset", required=True, help="nom de la livraison (ex. gold_sample_v0)")
     p.add_argument("--experiment", default="E1")
-    p.add_argument("--model", default="logreg", choices=["logreg"])
+    p.add_argument("--model", default="logreg", choices=MODELS)
     p.add_argument("--task", default="bin", choices=["bin", "fam"])
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--features-file", help="YAML avec une cle `features:`")
+    p.add_argument("--split-table", help="table officielle row_id -> split "
+                   "(R2/split_v1/split_labels_v1.parquet), si les donnees n'ont pas de split")
+    p.add_argument("--local-split", action="store_true",
+                   help="calcule un split local : TESTS / faux jeux uniquement")
     p.add_argument("--drop", help="variables a retirer, separees par des virgules (ablation)")
     p.add_argument("--class-weight", action="store_true", help="poids 'balanced' (phase 4)")
+    p.add_argument("--params", help="hyperparametres fixes, ex. 'numTrees=100,maxDepth=10'")
+    p.add_argument("--grid", help="grille sur val, ex. 'numTrees=50,100;maxDepth=8,12'")
     p.add_argument("--threshold", type=float, default=0.5)
     p.add_argument("--final", action="store_true", help="evalue aussi `test` (une seule fois !)")
     p.add_argument("--results", default=os.path.join(ROOT, "results", "results_r2.csv"))
