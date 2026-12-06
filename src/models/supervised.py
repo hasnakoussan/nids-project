@@ -381,7 +381,7 @@ def prepare(args, spark):
     return df.cache(), feat_cols, weight_col
 
 
-def fit_and_evaluate(df, feat_cols, weight_col, args, params, eval_splits):
+def fit_and_evaluate(df, feat_cols, weight_col, args, params, eval_splits, name_suffix=""):
     """Entraine sur train, evalue sur eval_splits, ecrit les lignes du CSV."""
     t0 = time.time()
     est = make_estimator(args.model, args.task, args.seed, weight_col, params)
@@ -391,7 +391,7 @@ def fit_and_evaluate(df, feat_cols, weight_col, args, params, eval_splits):
     base = (args.model + ("_cw" if args.class_weight else "")
             + (f"_us{args.undersample:g}" if args.undersample else ""))
     tag = params_tag(params)
-    model_name = f"{base}_{args.task}" + (f"[{tag}]" if tag else "")
+    model_name = f"{base}_{args.task}" + (f"[{tag}]" if tag else "") + name_suffix
     results = {}
     preds = {s: predictions_to_numpy(model.transform(df.filter(f"split = '{s}'")), args.task)
              for s in eval_splits}
