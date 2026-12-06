@@ -186,3 +186,9 @@ def test_vocab_learned_on_train_only():
     out = prep.transform(X_test)
     j = prep.output_names.index("PROTOCOL=other")
     assert (out[:, j] == 1).all()
+
+
+def test_bits_value_too_large_rejected_in_fit():
+    X = np.array([[27], [256]], dtype=np.float32)
+    with pytest.raises(ValueError, match="bits"):
+        NIDSPreprocessor().fit(X, ["flags"], bit_columns={"flags": 8})

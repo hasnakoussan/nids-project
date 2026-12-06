@@ -146,6 +146,9 @@ class NIDSPreprocessor:
         for name, n in self.bit_columns.items():
             if not 1 <= n <= 32:
                 raise ValueError(f"{name}: n_bits must be between 1 and 32.")
+            col_max = float(self._col(X, name).max())
+            if col_max >= 2 ** n:
+                raise ValueError(f"{name}: max value {col_max:g} needs more than {n} bits.")
         for name, edges in self.range_columns.items():
             if not edges or list(edges) != sorted(set(edges)):
                 raise ValueError(f"{name}: range edges must be strictly increasing.")

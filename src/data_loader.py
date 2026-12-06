@@ -35,8 +35,12 @@ CHECK_COLS = ("Label", "Attack")   # read only for the anti-shift check, never f
 
 
 # ---------------------------------------------------------------- features
-def load_feature_list(features_file, exclude=R3_EXCLUDED):
-    """Ordered R3 feature list from features.yaml, minus `exclude`."""
+def load_feature_list(features_file, exclude=R3_EXCLUDED, enforce_split_hash=True):
+    """Ordered R3 feature list from features.yaml, minus `exclude`.
+
+    enforce_split_hash=False is for DIAGNOSTIC ablations only (e.g. dropping
+    MIN_TTL / MAX_TTL): flows that differ only on the dropped variables may
+    then sit in different partitions. Never use it for a reported model."""
     with open(features_file) as f:
         conf = yaml.safe_load(f)
     features = list(conf["features"])
@@ -45,7 +49,7 @@ def load_feature_list(features_file, exclude=R3_EXCLUDED):
         raise ValueError(f"Excluded features not in features.yaml: {unknown}")
     selected = [c for c in features if c not in set(exclude)]
     missing_hash = [c for c in conf.get("split_hash", []) if c not in selected]
-    if missing_hash:
+    if missing_hash and enforce_split_hash:
         raise ValueError(
             "split_hash must be included in the R3 features (duplicate leakage "
             f"risk otherwise). Missing: {missing_hash}")
@@ -173,9 +177,10 @@ def make_partitions(merged, features, dtype=np.float32):
     return data
 
 
-def load_r3_data(csv_path, split_path, features_file, exclude=R3_EXCLUDED, nrows=None):
+def load_r3_data(csv_path, split_path, features_file, exclude=R3_EXCLUDED, nrows=None,
+                 enforce_split_hash=True):
     """Full pipeline: features.yaml -> flows CSV -> split table -> partitions."""
-    features = load_feature_list(features_file, exclude)
+    features = load_feature_list(features_file, exclude, enforce_split_hash)
     flows = read_flows(csv_path, features, nrows=nrows)
     merged = join_flows_and_split(flows, read_split_table(split_path), full=nrows is None)
     return make_partitions(merged, features)
