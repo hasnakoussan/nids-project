@@ -15,6 +15,12 @@ IMPORTANT : `features` doit etre la liste des variables utilisees par les
 modeles (ou la plus petite liste utilisee : si deux flux sont egaux sur la
 petite liste ils partagent le split, donc aussi pour toute liste plus grande).
 
+Methode par defaut (--method balanced) : split par groupes STRATIFIE. Les groupes
+de flux identiques (sur split_hash) restent entiers, et sont repartis classe par
+classe pour viser 60/20/20 (certains groupes geants rendent l'objectif impossible
+pour quelques classes, ex. Generic : un groupe = 66 % de la classe).
+--method hash : version initiale, chaque groupe tire au hasard (add_split).
+
 Sortie par defaut : dataset complet + colonnes ajoutees (format du gold de R1).
 --labels-only : table row_id, y_bin, y_fam, y_fam_id, split (jointure par row_id).
 
@@ -104,6 +110,81 @@ def add_split(df: DataFrame, seed: int = 42, features=None) -> DataFrame:
          .otherwise("test"))
 
 
+SPLIT_ORDER = ("train", "val", "test")
+
+
+def _tie_key(grp, seed):
+    """Cle de departage deterministe (pseudo-aleatoire) entre groupes de meme taille."""
+    import numpy as np
+    x = (np.asarray(grp, dtype=np.int64).view(np.uint64) ^ np.uint64(seed)) \
+        * np.uint64(0x9E3779B97F4A7C15)
+    return x >> np.uint64(11)
+
+
+def assign_groups_balanced(stats, seed=42, fractions=(0.6, 0.2, 0.2)):
+    """Repartit des groupes entiers entre train/val/test, classe par classe.
+
+    stats : DataFrame pandas (grp, classe, n) = nombre de lignes de chaque classe
+            dans chaque groupe. Un groupe est rattache a sa classe majoritaire.
+    Algorithme glouton : dans chaque classe, groupes du plus gros au plus petit
+    (egalites departagees par une cle pseudo-aleatoire derivee de la graine) ;
+    chaque groupe va dans le split le plus en retard sur son objectif (retard
+    relatif). Un groupe n'est jamais coupe : aucune fuite possible.
+    Renvoie un DataFrame pandas (grp, split).
+    """
+    import numpy as np
+    import pandas as pd
+    g = (stats.sort_values(["grp", "n", "classe"], ascending=[True, False, True])
+              .groupby("grp", sort=False)
+              .agg(classe=("classe", "first"), n=("n", "sum"))   # classe majoritaire
+              .reset_index())
+    g["tie"] = _tie_key(g["grp"].to_numpy(), seed)
+    g = g.sort_values(["classe", "n", "tie"], ascending=[True, False, True],
+                      kind="mergesort").reset_index(drop=True)
+    frac = np.asarray(fractions, dtype=float)
+    out = np.empty(len(g), dtype=object)
+    for _, idx in g.groupby("classe", sort=True).indices.items():
+        sizes = g["n"].to_numpy()[idx]
+        target = frac * sizes.sum()
+        cur = np.zeros(3)
+        for k, size in zip(idx, sizes):
+            deficit = (target - cur) / np.maximum(target, 1e-9)
+            j = int(np.argmax(deficit))              # egalite -> train, puis val, puis test
+            cur[j] += size
+            out[k] = SPLIT_ORDER[j]
+    return pd.DataFrame({"grp": g["grp"].to_numpy(), "split": out})
+
+
+def add_split_balanced(df: DataFrame, seed: int = 42, features=None,
+                       class_col: str = "y_fam", fractions=(0.6, 0.2, 0.2)) -> DataFrame:
+    """Comme add_split (groupes de flux identiques jamais coupes), mais les groupes
+    sont repartis pour viser 60/20/20 DANS CHAQUE CLASSE (split par groupes stratifie).
+    Necessite la colonne de classe (add_targets avant). Ne retire aucune ligne.
+    Les statistiques par groupe (~1e5 lignes) sont calculees sur le driver."""
+    cols = feature_columns(df, features)
+    if not cols:
+        raise ValueError("Aucune colonne de variables trouvee pour le hachage.")
+    if class_col not in df.columns:
+        raise ValueError(f"Colonne {class_col} absente : appeler add_targets avant.")
+    spark = df.sparkSession
+    g = df.withColumn("_grp", F.xxhash64(*_normalized(cols)))
+    stats = (g.groupBy("_grp", class_col).count()
+              .withColumnRenamed("_grp", "grp").withColumnRenamed(class_col, "classe")
+              .withColumnRenamed("count", "n").toPandas())
+    mapping = spark.createDataFrame(assign_groups_balanced(stats, seed, fractions)) \
+        .withColumnRenamed("grp", "_grp")
+    return g.join(F.broadcast(mapping), "_grp", "left").drop("_grp")
+
+
+def overlap_count(df: DataFrame, features=None) -> int:
+    """Nombre de groupes (vecteurs identiques) presents dans plus d'un split.
+    Doit valoir 0 : c'est la preuve d'absence de fuite par doublons."""
+    cols = feature_columns(df, features)
+    return (df.withColumn("_grp", F.xxhash64(*_normalized(cols)))
+              .groupBy("_grp").agg(F.countDistinct("split").alias("k"))
+              .filter("k > 1").count())
+
+
 def split_report(df: DataFrame, class_col: str = "y_fam") -> DataFrame:
     """Effectifs par classe et par split (tableau du rapport, pour R3)."""
     return (df.groupBy(class_col).pivot("split", ["train", "val", "test"])
@@ -140,6 +221,9 @@ def main():
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--features-file", help="YAML avec une cle `features:` (liste)")
     p.add_argument("--report", help="CSV du tableau classe x split")
+    p.add_argument("--method", choices=["balanced", "hash"], default="balanced",
+                   help="balanced (defaut) : groupes repartis 60/20/20 par classe ; "
+                        "hash : groupe tire au hasard (version initiale)")
     p.add_argument("--labels-only", action="store_true",
                    help="n'ecrit que row_id, y_bin, y_fam, y_fam_id, split (table de jointure)")
     a = p.parse_args()
@@ -150,15 +234,26 @@ def main():
     key, feats = _load_features_file(a.features_file) if a.features_file else ("toutes", None)
     cols = feature_columns(df, feats)
     print(f"[04_split] cle '{key}' : {len(cols)} variables hachees : {cols}")
-    out = add_split(add_targets(df), seed=a.seed, features=cols)
+    print(f"[04_split] methode : {a.method}, graine : {a.seed}")
+    if a.method == "balanced":
+        out = add_split_balanced(add_targets(df), seed=a.seed, features=cols)
+    else:
+        out = add_split(add_targets(df), seed=a.seed, features=cols)
     check_targets(out)
     if a.labels_only:
         if "row_id" not in out.columns:
             raise ValueError("--labels-only demande une colonne row_id dans l'entree")
         out = out.select(*LABEL_TABLE_COLS)
     out.write.mode("errorifexists").parquet(a.output)   # regle : on n'ecrase jamais
-    rep = split_report(spark.read.parquet(a.output))
+    written = spark.read.parquet(a.output)
+    rep = split_report(written)
     rep.orderBy("y_fam").show(truncate=False)
+    pdf = rep.orderBy("y_fam").toPandas().set_index("y_fam")
+    print("[04_split] pourcentages par classe (train / val / test) :")
+    print((100 * pdf.div(pdf.sum(axis=1), axis=0)).round(1).to_string())
+    if not a.labels_only:
+        print(f"[04_split] groupes presents dans plus d'un split (attendu 0) : "
+              f"{overlap_count(written, cols)}")
     if not a.labels_only:
         group_report(spark.read.parquet(a.output), cols).orderBy("y_fam").show(truncate=False)
     if a.report:
