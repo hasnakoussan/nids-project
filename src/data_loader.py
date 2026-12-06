@@ -31,6 +31,7 @@ import yaml
 R3_EXCLUDED = ("SRC_TO_DST_AVG_THROUGHPUT", "DST_TO_SRC_AVG_THROUGHPUT", "ICMP_IPV4_TYPE")
 SPLIT_COLS = ("row_id", "y_bin", "y_fam", "y_fam_id", "split")
 SPLIT_VALUES = {"train", "val", "test"}
+CHECK_COLS = ("Label", "Attack")   # read only for the anti-shift check, never features
 
 
 # ---------------------------------------------------------------- features
@@ -53,17 +54,20 @@ def load_feature_list(features_file, exclude=R3_EXCLUDED):
 
 # ---------------------------------------------------------------- reading
 def read_flows(csv_path, features, nrows=None):
-    """Read row_id + features from the flows CSV, in file order.
+    """Read row_id + features (+ Label / Attack if present) from the flows CSV.
 
     row_id is read from the file if present, otherwise generated as the row
     position (0, 1, 2, ...), which is the team convention.
+    Label / Attack are NOT features: they are only kept to check, after the
+    join, that row_id did not shift (see join_flows_and_split).
     """
     header = pd.read_csv(csv_path, nrows=0).columns
     missing = [c for c in features if c not in header]
     if missing:
         raise ValueError(f"Features missing from {csv_path}: {missing}")
     has_row_id = "row_id" in header
-    usecols = list(features) + (["row_id"] if has_row_id else [])
+    label_cols = [c for c in CHECK_COLS if c in header]
+    usecols = list(features) + (["row_id"] if has_row_id else []) + label_cols
     df = pd.read_csv(csv_path, usecols=usecols, nrows=nrows,
                      dtype={c: "float64" for c in features})
     if has_row_id:
@@ -75,7 +79,7 @@ def read_flows(csv_path, features, nrows=None):
         raise ValueError("Features contain NaN or infinite values.")
     if df["row_id"].duplicated().any():
         raise ValueError("Duplicate row_id in the flows file.")
-    return df[["row_id"] + list(features)]
+    return df[["row_id"] + list(features) + label_cols]
 
 
 def read_split_table(path):
@@ -100,12 +104,30 @@ def read_split_table(path):
     return df
 
 
-def join_flows_and_split(flows, split_table):
-    """One-to-one join on row_id. Every flow must have exactly one split."""
+def join_flows_and_split(flows, split_table, full=True):
+    """One-to-one join on row_id, with anti-shift checks.
+
+    * every flow must have exactly one split;
+    * full=True (whole CSV read): the split table must have no orphan rows;
+    * if the CSV has Label / Attack, they must equal y_bin / y_fam. A single
+      mismatch means row_id are shifted (CSV filtered or reordered), which
+      would otherwise silently assign flows to the wrong partitions.
+    """
     merged = flows.merge(split_table, on="row_id", how="left", validate="one_to_one")
     unassigned = merged["split"].isna().sum()
     if unassigned:
         raise ValueError(f"{unassigned} flows have no entry in the split table.")
+    if full and len(split_table) != len(flows):
+        raise ValueError(f"Split table has {len(split_table)} rows but the CSV has "
+                         f"{len(flows)}: orphan rows in the split table.")
+    if "Label" in merged.columns:
+        bad = int((merged["Label"].astype("int64") != merged["y_bin"]).sum())
+        if bad:
+            raise ValueError(f"{bad} rows with Label != y_bin: row_id are shifted.")
+    if "Attack" in merged.columns:
+        bad = int((merged["Attack"].astype(str).str.strip() != merged["y_fam"]).sum())
+        if bad:
+            raise ValueError(f"{bad} rows with Attack != y_fam: row_id are shifted.")
     return merged
 
 
@@ -155,7 +177,7 @@ def load_r3_data(csv_path, split_path, features_file, exclude=R3_EXCLUDED, nrows
     """Full pipeline: features.yaml -> flows CSV -> split table -> partitions."""
     features = load_feature_list(features_file, exclude)
     flows = read_flows(csv_path, features, nrows=nrows)
-    merged = join_flows_and_split(flows, read_split_table(split_path))
+    merged = join_flows_and_split(flows, read_split_table(split_path), full=nrows is None)
     return make_partitions(merged, features)
 
 

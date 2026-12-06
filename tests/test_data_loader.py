@@ -80,7 +80,8 @@ def test_row_id_generated_from_position(tmp_path):
     flows = DL.read_flows(p, feats)
     assert flows["row_id"].tolist() == list(range(50))
     assert np.array_equal(flows["IN_BYTES"].to_numpy(), np.arange(50))
-    assert list(flows.columns) == ["row_id"] + feats          # no labels, no IPs
+    # no IPs; Label/Attack kept only for the anti-shift check
+    assert list(flows.columns) == ["row_id"] + feats + ["Label", "Attack"]
 
 
 def test_row_id_read_from_file_when_present(tmp_path):
@@ -133,6 +134,47 @@ def test_invalid_split_table_rejected(tmp_path, bad):
     t.to_csv(p, index=False)
     with pytest.raises(ValueError):
         DL.read_split_table(str(p))
+
+
+def test_shifted_row_id_detected(tmp_path):
+    """CSV read with a shift (e.g. filtered): Label != y_bin must raise."""
+    p = tmp_path / "flows.csv"
+    make_flows_csv(p, n=50)
+    flows = DL.read_flows(p, DL.load_feature_list(FEATURES_FILE))
+    split = make_split_table(50, shuffle=False)
+    split["row_id"] = (split["row_id"] + 1) % 50          # every row_id off by one
+    with pytest.raises(ValueError, match="shifted"):
+        DL.join_flows_and_split(flows, split)
+
+
+def test_shifted_family_detected(tmp_path):
+    p = tmp_path / "flows.csv"
+    make_flows_csv(p, n=50)
+    flows = DL.read_flows(p, DL.load_feature_list(FEATURES_FILE)).drop(columns=["Label"])
+    split = make_split_table(50, shuffle=False)
+    split.loc[split["y_bin"] == 1, "y_fam"] = "Worms"      # family mismatch only
+    with pytest.raises(ValueError, match="Attack != y_fam"):
+        DL.join_flows_and_split(flows, split)
+
+
+def test_orphan_split_rows_rejected_only_on_full_read(tmp_path):
+    p = tmp_path / "flows.csv"
+    make_flows_csv(p, n=40)
+    feats = DL.load_feature_list(FEATURES_FILE)
+    split = make_split_table(50)                           # 10 rows too many
+    with pytest.raises(ValueError, match="orphan"):
+        DL.join_flows_and_split(DL.read_flows(p, feats), split, full=True)
+    merged = DL.join_flows_and_split(DL.read_flows(p, feats), split, full=False)
+    assert len(merged) == 40                                # partial read (nrows): allowed
+
+
+def test_csv_without_labels_still_works(tmp_path):
+    """e.g. ae_normal_v1_raw.csv: no Label/Attack -> no anti-shift check."""
+    p = tmp_path / "flows.csv"
+    make_flows_csv(p, n=20).drop(columns=["Label", "Attack"]).to_csv(p, index=False)
+    flows = DL.read_flows(p, DL.load_feature_list(FEATURES_FILE))
+    assert "Label" not in flows.columns
+    assert len(DL.join_flows_and_split(flows, make_split_table(20))) == 20
 
 
 def test_flow_without_split_rejected(tmp_path):
