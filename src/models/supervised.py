@@ -90,6 +90,22 @@ def join_split_table(df, split_table_path):
     return out
 
 
+def check_split_agrees(df, split_table_path):
+    """Les donnees ont deja un split : il doit etre IDENTIQUE a la table officielle
+    (une livraison avec un split obsolete serait sinon invisible)."""
+    from pyspark.sql import functions as F
+    if "row_id" not in df.columns:
+        raise ValueError("Verification du split impossible : pas de colonne row_id")
+    tab = (df.sparkSession.read.parquet(split_table_path)
+             .select("row_id", F.col("split").alias("_split_off")))
+    bad = (df.select("row_id", "split").join(tab, "row_id", "left")
+             .filter(F.col("_split_off").isNull() | (F.col("split") != F.col("_split_off")))
+             .count())
+    if bad:
+        raise ValueError(f"{bad} lignes dont le split differe de la table officielle "
+                         f"{split_table_path} : livraison a refaire avec split_v1")
+
+
 def ensure_targets_and_split(df, seed, split_features=None, split_table=None,
                              allow_local_split=False):
     """Cibles + split. Ordre de priorite pour le split :
@@ -99,6 +115,9 @@ def ensure_targets_and_split(df, seed, split_features=None, split_table=None,
          les tests / faux jeux : jamais pour un resultat a rapporter.
     Sinon : erreur, pour que R2 et R3 soient toujours evalues sur les memes lignes."""
     added = []
+    if "split" in df.columns and split_table:
+        check_split_agrees(df, split_table)
+        added.append("split verifie = table officielle")
     if "split" not in df.columns and split_table:
         df = join_split_table(df, split_table)
         added.append("split (table officielle)")
@@ -166,6 +185,17 @@ def add_log_features(df, feats):
             for c in feats]
     keep = [c for c in df.columns if not c.startswith("f_")]
     return df.select(*keep, *cols), ["f_" + c for c in feats]
+
+
+def undersample_benign(df, frac, seed):
+    """Garde une fraction `frac` du Benign du TRAIN (tirage avec la graine).
+    Les attaques du train, val et test ne sont jamais touches."""
+    from pyspark.sql import functions as F
+    if not 0 < frac <= 1:
+        raise ValueError("--undersample doit etre dans ]0, 1]")
+    keep = ((F.col("split") != "train") | (F.col("y_bin") == 1)
+            | (F.rand(seed) < F.lit(frac)))
+    return df.filter(keep)
 
 
 def add_class_weights(df, label_col):
@@ -288,6 +318,26 @@ def binary_metrics(d, threshold=0.5):
     return out
 
 
+def calibrate_threshold(d_val, fpr_target):
+    """Seuil = quantile (1 - fpr_target) des scores Benign de VAL. Avec la regle
+    score > seuil, le FPR sur val est <= fpr_target (meme point de fonctionnement
+    que R3)."""
+    benign = d_val["score"][d_val["y_bin"] == 0]
+    return float(np.quantile(benign, 1 - fpr_target, method="higher"))
+
+
+def calibrated_metrics(d, thr):
+    """precision / rappel / detection par famille au seuil calibre (suffixe _cal)."""
+    y, s = d["y_bin"], d["score"]
+    p, r, f1 = M.prf_at_threshold(y, s, thr)
+    out = {"threshold_cal": thr, "precision_cal": p, "recall_cal": r, "f1_cal": f1}
+    pred = M.predict_at_threshold(s, thr)
+    for fam, rate in M.detection_rate_per_family(d["y_fam"], pred, CLASSES).items():
+        if not np.isnan(rate):
+            out[f"{'fpr' if fam == 'Benign' else 'detect'}_{fam}_cal"] = rate
+    return out
+
+
 def multiclass_metrics(d):
     cm = M.confusion(d["y_fam_id"], d["pred"], len(CLASSES))
     out = {"macro_f1": M.macro_f1(cm),
@@ -307,7 +357,7 @@ def prepare(args, spark):
         import yaml
         with open(args.features_file) as f:
             split_feats = yaml.safe_load(f).get("split_hash")
-    df, added = ensure_targets_and_split(df, args.seed, split_feats,
+    df, added = ensure_targets_and_split(df, args.split_seed, split_feats,
                                          args.split_table, args.local_split)
     if added:
         print(f"[E] ajoute par 04_split : {added}")
@@ -319,6 +369,10 @@ def prepare(args, spark):
                          [c for c in (args.drop or "").split(",") if c])
     print(f"[E] {len(feats)} variables : {feats}")
     df, feat_cols = add_log_features(df, feats)
+
+    if args.undersample:
+        df = undersample_benign(df, args.undersample, args.seed)
+        print(f"[E] sous-echantillonnage : {args.undersample:g} du Benign du train garde")
 
     label = "y_bin" if args.task == "bin" else "y_fam_id"
     weight_col = None
@@ -334,14 +388,22 @@ def fit_and_evaluate(df, feat_cols, weight_col, args, params, eval_splits):
     model = build_pipeline(feat_cols, est).fit(df.filter("split = 'train'"))
     fit_s = time.time() - t0
 
-    base = args.model + ("_cw" if args.class_weight else "")
+    base = (args.model + ("_cw" if args.class_weight else "")
+            + (f"_us{args.undersample:g}" if args.undersample else ""))
     tag = params_tag(params)
     model_name = f"{base}_{args.task}" + (f"[{tag}]" if tag else "")
     results = {}
+    preds = {s: predictions_to_numpy(model.transform(df.filter(f"split = '{s}'")), args.task)
+             for s in eval_splits}
+    thr_cal = None
+    if args.task == "bin" and args.fpr_target and "val" in preds:
+        thr_cal = calibrate_threshold(preds["val"], args.fpr_target)   # VAL uniquement
     for s in eval_splits:
-        d = predictions_to_numpy(model.transform(df.filter(f"split = '{s}'")), args.task)
+        d = preds[s]
         if args.task == "bin":
             mets = binary_metrics(d, args.threshold)
+            if thr_cal is not None:
+                mets.update(calibrated_metrics(d, thr_cal))
         else:
             mets, cm = multiclass_metrics(d)
             if args.confusion_dir:
@@ -410,9 +472,16 @@ def parse_args(argv=None):
                    help="calcule un split local : TESTS / faux jeux uniquement")
     p.add_argument("--drop", help="variables a retirer, separees par des virgules (ablation)")
     p.add_argument("--class-weight", action="store_true", help="poids 'balanced' (phase 4)")
+    p.add_argument("--undersample", type=float,
+                   help="fraction du Benign du TRAIN gardee, ex. 0.1 (phase 4)")
+    p.add_argument("--split-seed", type=int, default=42,
+                   help="graine du split local (--local-split) ; independante de --seed")
     p.add_argument("--params", help="hyperparametres fixes, ex. 'numTrees=100,maxDepth=10'")
     p.add_argument("--grid", help="grille sur val, ex. 'numTrees=50,100;maxDepth=8,12'")
     p.add_argument("--threshold", type=float, default=0.5)
+    p.add_argument("--fpr-target", type=float, default=0.01,
+                   help="binaire : seuil calibre sur le Benign de val pour ce FPR "
+                        "(metriques *_cal, meme point de fonctionnement que R3) ; 0 = desactive")
     p.add_argument("--final", action="store_true", help="evalue aussi `test` (une seule fois !)")
     p.add_argument("--results", default=os.path.join(ROOT, "results", "results_r2.csv"))
     p.add_argument("--confusion-dir", default=os.path.join(ROOT, "results"))
