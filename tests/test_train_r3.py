@@ -125,3 +125,11 @@ def test_scorer_loads_trained_artifacts(dataset, tmp_path):
     X = pd.read_csv(dataset[0], usecols=info["features"])[info["features"]].to_numpy()
     res = scorer.score_batch(X[:50], feature_names=info["features"])
     assert np.asarray(res["ae_score"]).shape == (50,)
+
+
+def test_drop_split_hash_variable_needs_explicit_flag(dataset, tmp_path):
+    with pytest.raises(ValueError, match="split_hash"):
+        run(dataset, tmp_path, "--drop", "MIN_TTL,MAX_TTL", "--skip-hash")
+    info = run(dataset, tmp_path, "--drop", "MIN_TTL,MAX_TTL", "--allow-split-hash-drop",
+               "--skip-hash")
+    assert info["input_dim"] == 30 and info["split_hash_rule_relaxed"] is True

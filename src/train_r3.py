@@ -91,8 +91,12 @@ def run(args):
     drop = tuple(c for c in (args.drop or "").split(",") if c)
 
     # 1. Data -------------------------------------------------------------
+    if args.allow_split_hash_drop:
+        print("[R3] WARNING --allow-split-hash-drop : diagnostic run only, flows that "
+              "differ only on the dropped split_hash variables may cross partitions.")
     data = DL.load_r3_data(args.csv, args.split, args.features_file,
-                           exclude=DL.R3_EXCLUDED + drop)
+                           exclude=DL.R3_EXCLUDED + drop,
+                           enforce_split_hash=not args.allow_split_hash_drop)
     feats = data.features
     print(f"[R3] {len(feats)} features ; partitions : {data.counts}")
     X_train = subsample(data.train_benign, args.max_train_rows, args.seed)
@@ -166,6 +170,7 @@ def run(args):
     run_info = {
         "experiment": args.experiment, "dataset": args.dataset, "seed": args.seed,
         "features": feats, "dropped_for_ablation": list(drop),
+        "split_hash_rule_relaxed": bool(args.allow_split_hash_drop),
         "input_dim": len(feats), "output_dim": prep.output_dim,
         "output_names": prep.output_names, "thresholds": thresholds,
         "counts": data.counts, "train_rows_used": int(len(X_train)),
@@ -200,6 +205,8 @@ def parse_args(argv=None):
     p.add_argument("--features-file", default=os.path.join(ROOT, "conf", "features.yaml"))
     p.add_argument("--prep-config", default=os.path.join(ROOT, "conf", "r3_preprocessing.yaml"))
     p.add_argument("--drop", help="extra features to drop, comma-separated (ablation)")
+    p.add_argument("--allow-split-hash-drop", action="store_true",
+                   help="DIAGNOSTIC ONLY: allow --drop of split_hash variables (e.g. TTL)")
     p.add_argument("--experiment", default="R3-E1")
     p.add_argument("--dataset", default="split_v1")
     p.add_argument("--results", default=os.path.join(ROOT, "results", "results_r3.csv"))

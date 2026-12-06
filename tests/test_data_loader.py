@@ -215,3 +215,9 @@ def test_partitions_are_correct(tmp_path):
     total = d.counts["train_benign"] + d.counts["val_benign"] + d.counts["val_attack"] \
         + d.counts["test"] + d.counts["train_attack_ignored"]
     assert total == n
+
+
+def test_split_hash_rule_can_be_relaxed_for_diagnostics():
+    feats = DL.load_feature_list(FEATURES_FILE, exclude=DL.R3_EXCLUDED + ("MIN_TTL", "MAX_TTL"),
+                                 enforce_split_hash=False)
+    assert len(feats) == 30 and "MIN_TTL" not in feats
