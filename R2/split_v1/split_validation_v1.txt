@@ -1,0 +1,28 @@
+Validation du split v1 (R2) - NF-UNSW-NB15-v2
+
+[OK] lignes_table == lignes_source
+[OK] row_id uniques
+[OK] row_id = 0..N-1
+[OK] aucun split manquant
+[OK] valeurs de split = train/val/test
+[OK] y_bin == Label (anti-decalage)
+[OK] y_fam == Attack (anti-decalage)
+[OK] groupes presents dans plus d'un split : 0
+
+Effectifs et pourcentages par classe :
+split             train     val    test  train_pct  val_pct  test_pct
+y_fam                                                                
+Analysis           1338     510     451       58.2     22.2      19.6
+Backdoor           1208     549     412       55.7     25.3      19.0
+Benign          1377698  458298  459226       60.0     20.0      20.0
+DoS                3360    1255    1179       58.0     21.7      20.3
+Exploits          18685    6345    6521       59.2     20.1      20.7
+Fuzzers           13263    4578    4469       59.4     20.5      20.0
+Generic           12119    2302    2139       73.2     13.9      12.9
+Reconnaissance     6502    4418    1859       50.9     34.6      14.5
+Shellcode           863     304     260       60.5     21.3      18.2
+Worms                93      43      28       56.7     26.2      17.1
+
+Ecarts au 60/20/20 : quelques groupes geants de flux identiques ne peuvent pas
+etre coupes (fuite sinon). Generic : 1 groupe = 66 % de la classe ;
+Reconnaissance : 2 groupes = environ 34 % chacun.
