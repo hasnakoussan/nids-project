@@ -1,0 +1,11 @@
+test,retire,n_vars,metric,value,delta,verdict
+doublons,split_hash,30,groupes_dans_plusieurs_splits,0.0,,OK
+doublons,toutes_variables,35,groupes_dans_plusieurs_splits,0.0,,OK
+ablation,(reference),35,pr_auc,0.9849098728405365,0.0,
+ablation,ttl,33,pr_auc,0.9826839741785448,-0.002225898661991743,
+ablation,ports,33,pr_auc,0.9818573385931433,-0.003052534247393268,
+ablation,ttl_et_ports,31,pr_auc,0.9815604907781122,-0.0033493820624243,
+une_var,MIN_TTL,1,pr_auc,0.8518834161445952,,
+une_var,MAX_TTL,1,pr_auc,0.8489844288662745,,
+une_var,L4_DST_PORT,1,pr_auc,0.42999369829626544,,
+une_var,L4_SRC_PORT,1,pr_auc,0.20199976359200691,,
