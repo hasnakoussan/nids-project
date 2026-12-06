@@ -1,0 +1,199 @@
+===== INSPECTION DU GROUPE MIXTE split_hash =====
+Empreinte cible : 12560706500872692102
+Nombre de lignes extraites : 1191
+Nombre de vecteurs distincts sur les 32 features : 1
+Nombre de vecteurs identiques : True
+
+===== REPARTITION LABEL / ATTACK =====
+Label  Attack
+0      Benign            256
+1      Analysis           63
+       Backdoor          126
+       DoS               155
+       Exploits          126
+       Fuzzers           155
+       Generic           155
+       Reconnaissance    155
+
+===== IPV4_SRC_ADDR =====
+Valeurs distinctes : 4
+IPV4_SRC_ADDR
+175.45.176.0    470
+175.45.176.1    456
+175.45.176.3    175
+175.45.176.2     90
+
+===== IPV4_DST_ADDR =====
+Valeurs distinctes : 9
+IPV4_DST_ADDR
+149.171.126.18    378
+149.171.126.17    347
+149.171.126.13    210
+149.171.126.12     59
+149.171.126.15     56
+149.171.126.16     53
+149.171.126.11     30
+149.171.126.19     30
+149.171.126.14     28
+
+===== L4_SRC_PORT =====
+Valeurs distinctes : 1
+L4_SRC_PORT
+0    1191
+
+===== L4_DST_PORT =====
+Valeurs distinctes : 1
+L4_DST_PORT
+0    1191
+
+===== PROTOCOL =====
+Valeurs distinctes : 1
+PROTOCOL
+1    1191
+
+===== L7_PROTO =====
+Valeurs distinctes : 1
+L7_PROTO
+0.0    1191
+
+===== IN_BYTES =====
+Valeurs distinctes : 1
+IN_BYTES
+2024    1191
+
+===== IN_PKTS =====
+Valeurs distinctes : 1
+IN_PKTS
+2    1191
+
+===== OUT_BYTES =====
+Valeurs distinctes : 1
+OUT_BYTES
+0    1191
+
+===== OUT_PKTS =====
+Valeurs distinctes : 1
+OUT_PKTS
+0    1191
+
+===== TCP_FLAGS =====
+Valeurs distinctes : 1
+TCP_FLAGS
+0    1191
+
+===== CLIENT_TCP_FLAGS =====
+Valeurs distinctes : 1
+CLIENT_TCP_FLAGS
+0    1191
+
+===== SERVER_TCP_FLAGS =====
+Valeurs distinctes : 1
+SERVER_TCP_FLAGS
+0    1191
+
+===== FLOW_DURATION_MILLISECONDS =====
+Valeurs distinctes : 1
+FLOW_DURATION_MILLISECONDS
+0    1191
+
+===== DURATION_IN =====
+Valeurs distinctes : 1
+DURATION_IN
+0    1191
+
+===== DURATION_OUT =====
+Valeurs distinctes : 1
+DURATION_OUT
+0    1191
+
+===== MIN_TTL =====
+Valeurs distinctes : 1
+MIN_TTL
+254    1191
+
+===== MAX_TTL =====
+Valeurs distinctes : 1
+MAX_TTL
+254    1191
+
+===== LONGEST_FLOW_PKT =====
+Valeurs distinctes : 1
+LONGEST_FLOW_PKT
+1012    1191
+
+===== SHORTEST_FLOW_PKT =====
+Valeurs distinctes : 1
+SHORTEST_FLOW_PKT
+1012    1191
+
+===== ICMP_TYPE =====
+Valeurs distinctes : 407
+Minimum : 488
+Maximum : 65317
+20 valeurs les plus fréquentes :
+ICMP_TYPE
+2048     24
+25338     7
+62903     7
+11592     7
+56284     7
+63577     7
+56499     7
+9943      7
+24587     7
+41121     7
+42113     7
+19996     7
+60781     7
+41388     7
+47245     7
+30869     7
+13422     7
+53384     7
+36243     7
+4220      7
+
+===== ICMP_IPV4_TYPE =====
+Valeurs distinctes : 203
+Minimum : 1
+Maximum : 255
+20 valeurs les plus fréquentes :
+ICMP_IPV4_TYPE
+8      24
+122    17
+141    17
+52     16
+172    15
+212    15
+248    15
+79     14
+18     14
+214    14
+80     14
+49     14
+96     13
+206    13
+135    13
+165    13
+119    13
+134    13
+186    13
+198    12
+
+===== Label =====
+Valeurs distinctes : 2
+Label
+1    935
+0    256
+
+===== Attack =====
+Valeurs distinctes : 8
+Attack
+Benign            256
+Fuzzers           155
+Reconnaissance    155
+DoS               155
+Generic           155
+Backdoor          126
+Exploits          126
+Analysis           63

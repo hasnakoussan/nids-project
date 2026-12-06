@@ -42,3 +42,6 @@ R1/README_before_detailed_update.md
 
 # Resultats d experiences (petits CSV) : autorises dans Git
 !results/*.csv
+
+# R1 phase1bis: keep RF sample count report
+!R1/phase1bis/reports/rf_train_balanced_v1_counts.csv

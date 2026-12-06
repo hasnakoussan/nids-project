@@ -1,0 +1,225 @@
+{
+  "artifact": "rf_train_balanced_v1",
+  "format": "parquet",
+  "source_csv": "datasets/NF-UNSW-NB15-v2/raw/extracted/fe6cb615d161452c_MOHANAD_A4706/data/NF-UNSW-NB15-v2.csv",
+  "source_csv_sha256": "05019e3ac8d55b3f074f9f042623bbbb1af2527b8b78558c69353ccb2ccefa3f",
+  "split_table": "R2/split_v1/split_labels_v1.parquet",
+  "split_table_sha256": "eac98394514aca03e22d5b5d7f4db5b553f1410facff08fe0e41aa992d40ef9b",
+  "output_file": "rf_train_balanced_v1.parquet",
+  "output_sha256": "2ab534c9806160a1f42d0f057a5149ffcc582ba843ff4f1ce7f8da9e640e07f7",
+  "rows": 1288117,
+  "columns": [
+    "row_id",
+    "CLIENT_TCP_FLAGS",
+    "DNS_QUERY_TYPE",
+    "DNS_TTL_ANSWER",
+    "DST_TO_SRC_AVG_THROUGHPUT",
+    "DURATION_IN",
+    "DURATION_OUT",
+    "FTP_COMMAND_RET_CODE",
+    "ICMP_IPV4_TYPE",
+    "IN_BYTES",
+    "IN_PKTS",
+    "L4_DST_PORT",
+    "L4_SRC_PORT",
+    "L7_PROTO",
+    "LONGEST_FLOW_PKT",
+    "MAX_TTL",
+    "MIN_IP_PKT_LEN",
+    "MIN_TTL",
+    "NUM_PKTS_1024_TO_1514_BYTES",
+    "NUM_PKTS_128_TO_256_BYTES",
+    "NUM_PKTS_256_TO_512_BYTES",
+    "NUM_PKTS_512_TO_1024_BYTES",
+    "NUM_PKTS_UP_TO_128_BYTES",
+    "OUT_BYTES",
+    "OUT_PKTS",
+    "PROTOCOL",
+    "RETRANSMITTED_IN_BYTES",
+    "RETRANSMITTED_IN_PKTS",
+    "RETRANSMITTED_OUT_BYTES",
+    "RETRANSMITTED_OUT_PKTS",
+    "SERVER_TCP_FLAGS",
+    "SHORTEST_FLOW_PKT",
+    "SRC_TO_DST_AVG_THROUGHPUT",
+    "TCP_FLAGS",
+    "TCP_WIN_MAX_IN",
+    "TCP_WIN_MAX_OUT",
+    "Label",
+    "Attack",
+    "y_bin",
+    "y_fam",
+    "y_fam_id",
+    "split"
+  ],
+  "feature_count": 35,
+  "sampling": {
+    "train_benign_fraction": 0.2,
+    "seed": 42,
+    "method": "pandas DataFrame.sample(n=..., random_state=42) on row_id-sorted train Benign rows",
+    "train_attacks": "all",
+    "validation": "complete, unchanged",
+    "test": "complete, unchanged"
+  },
+  "counts_by_split_and_class": [
+    {
+      "split": "test",
+      "y_fam": "Analysis",
+      "rows": 451
+    },
+    {
+      "split": "test",
+      "y_fam": "Backdoor",
+      "rows": 412
+    },
+    {
+      "split": "test",
+      "y_fam": "Benign",
+      "rows": 459226
+    },
+    {
+      "split": "test",
+      "y_fam": "DoS",
+      "rows": 1179
+    },
+    {
+      "split": "test",
+      "y_fam": "Exploits",
+      "rows": 6521
+    },
+    {
+      "split": "test",
+      "y_fam": "Fuzzers",
+      "rows": 4469
+    },
+    {
+      "split": "test",
+      "y_fam": "Generic",
+      "rows": 2139
+    },
+    {
+      "split": "test",
+      "y_fam": "Reconnaissance",
+      "rows": 1859
+    },
+    {
+      "split": "test",
+      "y_fam": "Shellcode",
+      "rows": 260
+    },
+    {
+      "split": "test",
+      "y_fam": "Worms",
+      "rows": 28
+    },
+    {
+      "split": "train",
+      "y_fam": "Analysis",
+      "rows": 1338
+    },
+    {
+      "split": "train",
+      "y_fam": "Backdoor",
+      "rows": 1208
+    },
+    {
+      "split": "train",
+      "y_fam": "Benign",
+      "rows": 275540
+    },
+    {
+      "split": "train",
+      "y_fam": "DoS",
+      "rows": 3360
+    },
+    {
+      "split": "train",
+      "y_fam": "Exploits",
+      "rows": 18685
+    },
+    {
+      "split": "train",
+      "y_fam": "Fuzzers",
+      "rows": 13263
+    },
+    {
+      "split": "train",
+      "y_fam": "Generic",
+      "rows": 12119
+    },
+    {
+      "split": "train",
+      "y_fam": "Reconnaissance",
+      "rows": 6502
+    },
+    {
+      "split": "train",
+      "y_fam": "Shellcode",
+      "rows": 863
+    },
+    {
+      "split": "train",
+      "y_fam": "Worms",
+      "rows": 93
+    },
+    {
+      "split": "val",
+      "y_fam": "Analysis",
+      "rows": 510
+    },
+    {
+      "split": "val",
+      "y_fam": "Backdoor",
+      "rows": 549
+    },
+    {
+      "split": "val",
+      "y_fam": "Benign",
+      "rows": 458298
+    },
+    {
+      "split": "val",
+      "y_fam": "DoS",
+      "rows": 1255
+    },
+    {
+      "split": "val",
+      "y_fam": "Exploits",
+      "rows": 6345
+    },
+    {
+      "split": "val",
+      "y_fam": "Fuzzers",
+      "rows": 4578
+    },
+    {
+      "split": "val",
+      "y_fam": "Generic",
+      "rows": 2302
+    },
+    {
+      "split": "val",
+      "y_fam": "Reconnaissance",
+      "rows": 4418
+    },
+    {
+      "split": "val",
+      "y_fam": "Shellcode",
+      "rows": 304
+    },
+    {
+      "split": "val",
+      "y_fam": "Worms",
+      "rows": 43
+    }
+  ],
+  "validation": {
+    "source_rows_read": 2390275,
+    "row_id_continuous_and_aligned": true,
+    "Label_equals_y_bin": true,
+    "Attack_equals_y_fam": true,
+    "validation_and_test_complete": true,
+    "all_train_attacks_retained": true,
+    "selected_train_benign": 275540
+  }
+}
