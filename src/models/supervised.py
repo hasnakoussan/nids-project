@@ -63,16 +63,56 @@ def load(spark, path):
     return spark.read.parquet(path)
 
 
-def ensure_targets_and_split(df, seed, split_features=None):
-    """Ajoute y_bin / y_fam / y_fam_id / split seulement s'ils manquent
-    (gold_sample de R1 = deja presents ; CSV brut = a calculer)."""
+def join_split_table(df, split_table_path):
+    """Jointure 1-1 sur row_id avec la table officielle (split_labels_v1.parquet).
+    Controle anti-decalage : y_bin == Label et y_fam == Attack si presents."""
+    from pyspark.sql import functions as F
+    if "row_id" not in df.columns:
+        raise ValueError("--split-table demande une colonne row_id dans les donnees")
+    spark = df.sparkSession
+    tab = spark.read.parquet(split_table_path).select("row_id", "y_bin", "y_fam",
+                                                      "y_fam_id", "split")
+    base = df.drop("y_bin", "y_fam", "y_fam_id", "split")
+    out = base.join(tab, "row_id", "left")
+    n_in, n_missing = df.count(), out.filter(F.col("split").isNull()).count()
+    if n_missing:
+        raise ValueError(f"{n_missing} lignes sans split dans {split_table_path}")
+    if out.count() != n_in:
+        raise ValueError("row_id en double dans la table de split")
+    checks = []
+    if "Label" in out.columns:
+        checks.append(F.col("Label").cast("int") != F.col("y_bin"))
+    if "Attack" in out.columns:
+        checks.append(F.trim(F.col("Attack").cast("string")) != F.col("y_fam"))
+    for c in checks:
+        if out.filter(c).count():
+            raise ValueError("Label/Attack differents de y_bin/y_fam : row_id decales")
+    return out
+
+
+def ensure_targets_and_split(df, seed, split_features=None, split_table=None,
+                             allow_local_split=False):
+    """Cibles + split. Ordre de priorite pour le split :
+      1. colonne `split` deja presente (livraisons de R1) ;
+      2. --split-table : jointure sur row_id avec la table OFFICIELLE (split_v1) ;
+      3. --local-split : split calcule ici (add_split_balanced), UNIQUEMENT pour
+         les tests / faux jeux : jamais pour un resultat a rapporter.
+    Sinon : erreur, pour que R2 et R3 soient toujours evalues sur les memes lignes."""
     added = []
+    if "split" not in df.columns and split_table:
+        df = join_split_table(df, split_table)
+        added.append("split (table officielle)")
     if not {"y_bin", "y_fam", "y_fam_id"} <= set(df.columns):
         df = SP.add_targets(df)
         added.append("cibles")
     if "split" not in df.columns:
-        df = SP.add_split(df, seed=seed, features=split_features)
-        added.append("split")
+        if not allow_local_split:
+            raise ValueError(
+                "Pas de colonne split : utiliser --split-table "
+                "R2/split_v1/split_labels_v1.parquet (split officiel). "
+                "--local-split est reserve aux tests sur faux jeux.")
+        df = SP.add_split_balanced(df, seed=seed, features=split_features)
+        added.append("split LOCAL (tests uniquement, ne pas rapporter)")
     return df, added
 
 
@@ -267,7 +307,8 @@ def prepare(args, spark):
         import yaml
         with open(args.features_file) as f:
             split_feats = yaml.safe_load(f).get("split_hash")
-    df, added = ensure_targets_and_split(df, args.seed, split_feats)
+    df, added = ensure_targets_and_split(df, args.seed, split_feats,
+                                         args.split_table, args.local_split)
     if added:
         print(f"[E] ajoute par 04_split : {added}")
     warnings, counts = check_schema(df)
@@ -363,6 +404,10 @@ def parse_args(argv=None):
     p.add_argument("--task", default="bin", choices=["bin", "fam"])
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--features-file", help="YAML avec une cle `features:`")
+    p.add_argument("--split-table", help="table officielle row_id -> split "
+                   "(R2/split_v1/split_labels_v1.parquet), si les donnees n'ont pas de split")
+    p.add_argument("--local-split", action="store_true",
+                   help="calcule un split local : TESTS / faux jeux uniquement")
     p.add_argument("--drop", help="variables a retirer, separees par des virgules (ablation)")
     p.add_argument("--class-weight", action="store_true", help="poids 'balanced' (phase 4)")
     p.add_argument("--params", help="hyperparametres fixes, ex. 'numTrees=100,maxDepth=10'")

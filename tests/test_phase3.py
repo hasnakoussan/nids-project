@@ -36,6 +36,7 @@ def fake_csv(tmp_path_factory):
 
 def _args(fake_csv, tmp_path, *extra):
     return S.parse_args(["--input", fake_csv, "--dataset", "fake", "--experiment", "E2",
+                         "--local-split",
                          "--results", str(tmp_path / "r.csv"),
                          "--confusion-dir", str(tmp_path), *extra])
 
