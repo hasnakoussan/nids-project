@@ -205,3 +205,40 @@ def test_two_scorers_give_identical_scores(artifacts):
     b = build_scorer(artifacts).score_batch(artifacts["X_test"])
     for key in a:
         np.testing.assert_array_equal(a[key], b[key])
+
+
+# ---------------------------------------------------------------- encoded features
+
+def test_scorer_with_encoded_features(tmp_path):
+    """Bits / one-hot make the encoded matrix wider than the raw input:
+    the Autoencoder must be built with preprocessor.output_dim, not input_dim."""
+    rng = np.random.default_rng(7)
+    names = ["bytes", "proto", "flags"]
+    def make(n):
+        return np.column_stack([rng.lognormal(7, 0.5, n),
+                                rng.choice([6, 17], n),
+                                rng.choice([24, 27], n)]).astype(np.float32)
+    X_train, X_val = make(600), make(200)
+
+    prep = NIDSPreprocessor().fit(X_train, names, log_columns=["bytes"],
+                                  onehot_columns=["proto"], bit_columns={"flags": 8})
+    assert prep.output_dim == 1 + 3 + 8                      # wider than the 3 raw features
+    Z_train, Z_val = prep.transform(X_train), prep.transform(X_val)
+    prep.save(str(tmp_path / "prep.npz"))
+
+    iso = IsolationForestDetector(n_estimators=20, random_state=0)
+    iso.fit(Z_train)
+    iso.save(str(tmp_path / "iso.pkl"))
+    ae = AutoencoderDetector(prep.output_dim)
+    ae.fit(Z_train, epochs=3, batch_size=64, validation_data=Z_val, patience=2)
+    ae.save(str(tmp_path / "ae.npz"))
+
+    scorer = AnomalyScorer(str(tmp_path / "iso.pkl"), str(tmp_path / "ae.npz"),
+                           str(tmp_path / "prep.npz"), input_dim=3,
+                           if_threshold=iso.calibrate_thresholds(Z_val)["threshold_99"],
+                           ae_threshold=ae.calibrate_thresholds(Z_val)["threshold_99"])
+    assert scorer.model_dim == 12
+    out = scorer.score_batch(make(10))                       # raw input: 3 columns
+    assert np.asarray(out["ae_score"]).shape == (10,)
+    with pytest.raises(ValueError):
+        scorer.score_batch(make(10)[:, :2])

@@ -16,6 +16,7 @@ class AnomalyScorer:
         if_threshold,
         ae_threshold
     ):
+        # input_dim = number of RAW features given to score_batch.
         self.input_dim = input_dim
         self.if_threshold = float(if_threshold)
         self.ae_threshold = float(ae_threshold)
@@ -32,12 +33,16 @@ class AnomalyScorer:
         if len(self.preprocessor.feature_names) != input_dim:
             raise ValueError("Preprocessing feature count does not match.")
 
+        # Size of the ENCODED matrix (= Autoencoder input). Equal to input_dim
+        # when no column is one-hot / bit encoded.
+        self.model_dim = self.preprocessor.output_dim
+
         # Load trained Isolation Forest.
         self.if_detector = IsolationForestDetector()
         self.if_detector.load(isolation_forest_path)
 
         # Load trained Autoencoder.
-        self.ae_detector = AutoencoderDetector(input_dim)
+        self.ae_detector = AutoencoderDetector(self.model_dim)
         self.ae_detector.load(autoencoder_path)
 
     def score_batch(self, X, feature_names=None):
