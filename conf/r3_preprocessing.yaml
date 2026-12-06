@@ -1,0 +1,56 @@
+# R3 preprocessing config (anomaly detectors: Isolation Forest + Autoencoder).
+# Used by NIDSPreprocessor.from_config, fitted on Benign train only.
+# Columns not listed: numeric, standardised only.
+# Columns listed here but absent from the feature list (ablation) are skipped.
+
+clip_value: 10.0
+
+# Heavy-tailed volumes and counts: log1p, then standardisation.
+log1p:
+  - IN_BYTES
+  - OUT_BYTES
+  - IN_PKTS
+  - OUT_PKTS
+  - RETRANSMITTED_IN_BYTES
+  - RETRANSMITTED_IN_PKTS
+  - RETRANSMITTED_OUT_BYTES
+  - RETRANSMITTED_OUT_PKTS
+  - NUM_PKTS_UP_TO_128_BYTES
+  - NUM_PKTS_128_TO_256_BYTES
+  - NUM_PKTS_256_TO_512_BYTES
+  - NUM_PKTS_512_TO_1024_BYTES
+  - NUM_PKTS_1024_TO_1514_BYTES
+  - DURATION_IN
+  - DURATION_OUT
+  - DNS_TTL_ANSWER
+
+# Values above the limit are set to 0 before log1p.
+# DNS TTL > 2^31 - 1 is invalid and must be treated as 0 (RFC 2181, section 8).
+zero_above:
+  DNS_TTL_ANSWER: 2147483647
+
+# Bitmasks -> one 0/1 column per bit (bit0 = FIN, bit1 = SYN, bit2 = RST,
+# bit3 = PSH, bit4 = ACK, bit5 = URG, bit6 = ECE, bit7 = CWR).
+bits:
+  TCP_FLAGS: 8
+  CLIENT_TCP_FLAGS: 8
+  SERVER_TCP_FLAGS: 8
+
+# Codes: one-hot of the frequent values of Benign train + an "other" column.
+# A value kept needs >= min_count occurrences; at most max_categories per column.
+onehot:
+  max_categories: 20
+  min_count: 100
+  columns:
+    - PROTOCOL
+    - L7_PROTO
+    - DNS_QUERY_TYPE
+    - FTP_COMMAND_RET_CODE
+    - L4_DST_PORT
+
+# Port ranges (IANA): well-known < 1024, registered 1024-49151, dynamic >= 49152.
+ranges:
+  L4_SRC_PORT: [1024, 49152]
+
+# Standardisation only (not listed above): MIN_TTL, MAX_TTL, LONGEST_FLOW_PKT,
+# SHORTEST_FLOW_PKT, MIN_IP_PKT_LEN, TCP_WIN_MAX_IN, TCP_WIN_MAX_OUT.
