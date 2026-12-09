@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!docker/
+!docker/conf/
+!docker/conf/**
+!docker/spark-defaults.conf
+!docker/start-master.sh
+!docker/start-worker.sh
+!docker/Dockerfile

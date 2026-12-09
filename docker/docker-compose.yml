@@ -1,7 +1,10 @@
+
 services:
   master:
     image: nids/hadoop-spark:1
-    build: .
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
     hostname: master
     command: ["/opt/start-master.sh"]
     mem_limit: 2800m
@@ -9,6 +12,7 @@ services:
     volumes:
       - ../work:/work
       - nn-data:/data/nn
+
   worker:
     image: nids/hadoop-spark:1
     command: ["/opt/start-worker.sh"]
@@ -17,5 +21,6 @@ services:
     depends_on: [master]
     volumes:
       - /data/dn
+
 volumes:
   nn-data:
