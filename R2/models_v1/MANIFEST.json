@@ -1,0 +1,146 @@
+{
+  "livraison": "R2 models_v1",
+  "git_commit": "f9550acc051723e0b9d8fa90e5d0c7b2ef035f5b",
+  "spark": "3.5.1 (nids/hadoop-spark:1)",
+  "split": {
+    "fichier": "R2/split_v1/split_labels_v1.parquet",
+    "sha256_debut": "eac98394"
+  },
+  "donnees_train": "R1/phase1bis/samples/rf_train_balanced_v1 (35 variables, log1p + StandardScaler)",
+  "modeles": {
+    "rf_bin_v1": {
+      "tache": "binaire Attack/Benign",
+      "params": "numTrees=100, maxDepth=20",
+      "test": {
+        "pr_auc": 0.985,
+        "tpr_fpr_1pct": 1.0,
+        "tpr_fpr_0.1pct": 0.887
+      }
+    },
+    "rf_fam_v1": {
+      "tache": "10 classes",
+      "params": "numTrees=100, maxDepth=20",
+      "test": {
+        "macro_f1": 0.488
+      }
+    }
+  },
+  "seuil_regle": "attaque si score > seuil ; seuil = quantile 99 % du Benign de val",
+  "seuils_csv": [
+    {
+      "experiment": "FINAL",
+      "model": "logreg_bin",
+      "split": "train",
+      "metric": "threshold_cal",
+      "value": "0.06079677177150167"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "logreg_bin",
+      "split": "val",
+      "metric": "threshold_cal",
+      "value": "0.06079677177150167"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "logreg_bin",
+      "split": "test",
+      "metric": "threshold_cal",
+      "value": "0.06079677177150167"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "train",
+      "metric": "threshold_cal",
+      "value": "0.01000029560727588"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "val",
+      "metric": "threshold_cal",
+      "value": "0.01000029560727588"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "test",
+      "metric": "threshold_cal",
+      "value": "0.01000029560727588"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "gbt_bin[maxDepth=5,maxIter=100]",
+      "split": "train",
+      "metric": "threshold_cal",
+      "value": "0.011687318901637656"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "gbt_bin[maxDepth=5,maxIter=100]",
+      "split": "val",
+      "metric": "threshold_cal",
+      "value": "0.011687318901637656"
+    },
+    {
+      "experiment": "FINAL",
+      "model": "gbt_bin[maxDepth=5,maxIter=100]",
+      "split": "test",
+      "metric": "threshold_cal",
+      "value": "0.011687318901637656"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "logreg_bin",
+      "split": "train",
+      "metric": "threshold_cal",
+      "value": "0.23131393013609025"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "logreg_bin",
+      "split": "val",
+      "metric": "threshold_cal",
+      "value": "0.23131393013609025"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "logreg_bin",
+      "split": "test",
+      "metric": "threshold_cal",
+      "value": "0.23131393013609025"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "train",
+      "metric": "threshold_cal",
+      "value": "0.04071555756749591"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "val",
+      "metric": "threshold_cal",
+      "value": "0.04071555756749591"
+    },
+    {
+      "experiment": "FINAL-noTTL",
+      "model": "rf_bin[maxDepth=20,numTrees=100]",
+      "split": "test",
+      "metric": "threshold_cal",
+      "value": "0.04071555756749591"
+    }
+  ],
+  "fichiers": {
+    "rf_bin_v1.tar.gz": {
+      "sha256": "1e1819f5eb4a6ec2de290015a51de2cdbb39885650f0406858ff5e7948ab5b40",
+      "octets": 1794083
+    },
+    "rf_fam_v1.tar.gz": {
+      "sha256": "f886b83dc87ad03d9a459e8c4633b9147eaf1ab19f8d9441543703c6df57ccd3",
+      "octets": 5704179
+    }
+  }
+}
