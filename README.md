@@ -145,3 +145,32 @@ VM de 14 Go à 3 workers : ~3,7 Go utilisés, swap à 0.
 
 Réglage par défaut : spark.executor.instances = 3 (docker/spark-defaults.conf).
 Pour 1 ou 2 workers, adapter --scale worker=N et passer --num-executors N à spark-submit.
+
+## Environnement Python et dépendances (R4)
+
+Le fichier `requirements.txt` contient les dépendances destinées à l'environnement Docker du projet.
+
+### Versions de référence
+
+- Ubuntu 22.04
+- Python 3.10
+- Java 11
+- Hadoop 3.3.6
+- Spark 3.5.1
+- NumPy 1.26.4
+- Scikit-learn 1.6.1
+- PyTorch 2.9.1+cpu
+
+L'installation de PyTorch CPU utilise l'index officiel PyTorch.
+
+L'utilisation de l'environnement Docker est recommandée afin de garantir la cohérence des dépendances entre le driver Spark et les workers.
+
+### Compatibilité des modèles R3
+
+Les modèles R3 initiaux ont été entraînés avec des versions différentes de Python, NumPy et scikit-learn.
+
+Afin d'éviter les problèmes de compatibilité, le réentraînement des modèles dans l'environnement Docker est prévu en conservant le dataset, le split officiel et la graine 42.
+
+Les nouveaux artefacts seront évalués et comparés aux résultats de référence de R3 avant leur intégration dans le pipeline distribué.
+
+Les datasets et les modèles entraînés doivent rester en dehors du dépôt Git.
